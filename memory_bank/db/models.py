@@ -19,21 +19,11 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from memory_bank.questions.tones import Tone, ToneSetting
+
 
 class Base(DeclarativeBase):
     pass
-
-
-class Tone(StrEnum):
-    SINCERE = "sincere"
-    FUNNY = "funny"
-    HORROR = "horror"
-
-
-class ToneSetting(StrEnum):
-    GENTLE = "gentle"
-    MIXED = "mixed"
-    UNSETTLING = "unsettling"
 
 
 class QuestionSource(StrEnum):

@@ -19,11 +19,11 @@ from memory_bank.db.models import (
     Question,
     QuestionSource,
     QuestionStatus,
-    Tone,
     User,
 )
 from memory_bank.db.scoped import UserScopedRepository
 from memory_bank.main import create_app
+from memory_bank.questions.tones import Tone
 from memory_bank.settings import Settings
 from tests.conftest import migrate
 
