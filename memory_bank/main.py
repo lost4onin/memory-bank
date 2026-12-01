@@ -2,6 +2,7 @@
 
 from fastapi import FastAPI
 
+from memory_bank.errors import install_error_handlers
 from memory_bank.logs import configure_logging, request_id_middleware
 from memory_bank.settings import Settings
 
@@ -17,6 +18,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.middleware("http")(request_id_middleware)
+    install_error_handlers(app)
 
     @app.get("/healthz", include_in_schema=False)
     def healthz() -> dict[str, str]:

@@ -1,0 +1,79 @@
+"""One error shape for every failure: {"error": {"kind", "message", "request_id"}}."""
+
+import logging
+from collections.abc import Mapping
+from enum import StrEnum
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+
+from memory_bank.logs import request_id_var
+
+log = logging.getLogger(__name__)
+
+
+class ErrorKind(StrEnum):
+    VALIDATION = "validation"
+    UNAUTHORIZED = "unauthorized"
+    FORBIDDEN = "forbidden"
+    NOT_FOUND = "not_found"
+    METHOD_NOT_ALLOWED = "method_not_allowed"
+    RATE_LIMITED = "rate_limited"
+    INTERNAL = "internal"
+
+
+_STATUS_KIND = {
+    400: ErrorKind.VALIDATION,
+    401: ErrorKind.UNAUTHORIZED,
+    403: ErrorKind.FORBIDDEN,
+    404: ErrorKind.NOT_FOUND,
+    405: ErrorKind.METHOD_NOT_ALLOWED,
+    422: ErrorKind.VALIDATION,
+    429: ErrorKind.RATE_LIMITED,
+}
+_MESSAGES = {
+    ErrorKind.VALIDATION: "That request does not look right.",
+    ErrorKind.UNAUTHORIZED: "Please sign in.",
+    ErrorKind.FORBIDDEN: "Not allowed.",
+    ErrorKind.NOT_FOUND: "Nothing here.",
+    ErrorKind.METHOD_NOT_ALLOWED: "Not allowed.",
+    ErrorKind.RATE_LIMITED: "Too many tries. Wait a little.",
+    ErrorKind.INTERNAL: "Something broke on our side.",
+}
+
+
+def error_response(
+    status: int, kind: ErrorKind, headers: Mapping[str, str] | None = None
+) -> JSONResponse:
+    body = {
+        "error": {
+            "kind": kind.value,
+            "message": _MESSAGES[kind],
+            "request_id": request_id_var.get(),
+        }
+    }
+    return JSONResponse(body, status_code=status, headers=headers)
+
+
+async def _http_error(_: Request, exc: Exception) -> JSONResponse:
+    if not isinstance(exc, HTTPException):
+        return await _unhandled(_, exc)
+    kind = _STATUS_KIND.get(exc.status_code, ErrorKind.INTERNAL)
+    return error_response(exc.status_code, kind, exc.headers)
+
+
+async def _validation_error(_: Request, __: Exception) -> JSONResponse:
+    return error_response(422, ErrorKind.VALIDATION)
+
+
+async def _unhandled(_: Request, exc: Exception) -> JSONResponse:
+    log.error("unhandled error", exc_info=exc)
+    return error_response(500, ErrorKind.INTERNAL)
+
+
+def install_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(HTTPException, _http_error)
+    app.add_exception_handler(RequestValidationError, _validation_error)
+    app.add_exception_handler(Exception, _unhandled)
