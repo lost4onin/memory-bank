@@ -14,5 +14,19 @@ def test_unknown_environment_fails_fast(monkeypatch: pytest.MonkeyPatch) -> None
 
 @pytest.mark.parametrize(("environment", "status"), [("development", 200), ("production", 404)])
 def test_api_docs_exist_only_outside_production(environment: Environment, status: int) -> None:
-    settings = Settings(_env_file=None, environment=environment)  # type: ignore[call-arg]
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None, environment=environment, database_url="postgresql://u:p@localhost/db"
+    )
     assert TestClient(create_app(settings)).get("/openapi.json").status_code == status
+
+
+@pytest.mark.parametrize("scheme", ["postgres", "postgresql"])
+def test_neon_urls_get_the_psycopg_driver(scheme: str) -> None:
+    url = f"{scheme}://u:p@ep-x.neon.tech/db?sslmode=require"
+    settings = Settings(_env_file=None, database_url=url)  # type: ignore[call-arg]
+    assert settings.database_url == "postgresql+psycopg://u:p@ep-x.neon.tech/db?sslmode=require"
+
+
+def test_production_refuses_sqlite() -> None:
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, environment="production", database_url="sqlite:///x.db")  # type: ignore[call-arg]

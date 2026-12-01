@@ -1,4 +1,4 @@
-"""Dev tasks without a Makefile: python tasks.py <check|lint|fix|test|types|audit|dev>."""
+"""Dev tasks without a Makefile: python tasks.py <check|lint|fix|test|types|audit|migrate|dev>."""
 
 import subprocess
 import sys
@@ -10,6 +10,7 @@ TASKS: dict[str, list[list[str]]] = {
     "types": [[PY, "-m", "mypy"]],
     "test": [[PY, "-m", "pytest"]],
     "audit": [[PY, "-m", "pip_audit", "-r", "requirements.txt"]],
+    "migrate": [[PY, "-m", "alembic", "upgrade", "head"]],
     "dev": [[PY, "-m", "uvicorn", "memory_bank.main:app", "--reload"]],
 }
 TASKS["check"] = TASKS["lint"] + TASKS["types"] + TASKS["test"]

@@ -11,5 +11,6 @@ Python 3.12+.
 py -3.12 -m venv .venv
 .venv\Scripts\pip install -r requirements-dev.txt
 .venv\Scripts\python tasks.py check
+.venv\Scripts\python tasks.py migrate   # SQLite locally, Postgres via DATABASE_URL
 .venv\Scripts\python tasks.py dev
 ```

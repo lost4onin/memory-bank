@@ -1,8 +1,44 @@
-import pytest
+from collections.abc import Iterator
+from pathlib import Path
 
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import Engine
+from sqlalchemy.orm import Session
+
+from memory_bank.db.engine import make_engine, make_session_factory
 from memory_bank.settings import Settings
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    config.addinivalue_line("markers", "postgres: needs TEST_DATABASE_URL (a real Postgres)")
 
 
 @pytest.fixture
-def settings() -> Settings:
-    return Settings(_env_file=None, environment="test")  # type: ignore[call-arg]
+def settings(tmp_path: Path) -> Settings:
+    return Settings(  # type: ignore[call-arg]
+        _env_file=None, environment="test", database_url=f"sqlite:///{tmp_path / 'test.db'}"
+    )
+
+
+def migrate(engine: Engine) -> None:
+    config = Config(str(ROOT / "alembic.ini"))
+    config.attributes["engine"] = engine
+    command.upgrade(config, "head")
+
+
+@pytest.fixture
+def engine(settings: Settings) -> Iterator[Engine]:
+    engine = make_engine(settings.database_url)
+    migrate(engine)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def db(engine: Engine) -> Iterator[Session]:
+    with make_session_factory(engine)() as session:
+        yield session

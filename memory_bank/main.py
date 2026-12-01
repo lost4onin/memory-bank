@@ -1,7 +1,10 @@
 """Composition root: builds the FastAPI app."""
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
+from memory_bank.db.engine import make_engine
 from memory_bank.errors import install_error_handlers
 from memory_bank.logs import configure_logging, request_id_middleware
 from memory_bank.settings import Settings
@@ -22,6 +25,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/healthz", include_in_schema=False)
     def healthz() -> dict[str, str]:
+        return {"status": "ok"}
+
+    engine = make_engine(settings.database_url)
+
+    @app.get("/readyz", include_in_schema=False)
+    def readyz() -> dict[str, str]:
+        try:
+            with engine.connect() as connection:
+                connection.execute(text("SELECT 1"))
+        except SQLAlchemyError as exc:
+            raise HTTPException(503) from exc
         return {"status": "ok"}
 
     return app

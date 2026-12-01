@@ -6,10 +6,10 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 
 - [x] S0 baseline and S1 scaffold: FastAPI app, pinned deps, pytest, ruff, mypy, licence, SECURITY.md, CI (lint, types, tests, import check, pip-audit)
 - [x] S2 typed settings, JSON logs with request id and secret scrubbing, one error shape, `/healthz`
+- [x] S3 database layer: models, Alembic migration 1, `UserScopedRepository`, `/readyz`
 
 ## To do
 
-- [ ] S3 database layer, Alembic, migration 1, `UserScopedRepository`
 - [ ] S4 `Clock` and fake clock
 - [ ] S5 crypto: HKDF per-user keys, envelope format, AES-GCM
 - [ ] S6 question seed bank with tone tags
@@ -31,4 +31,4 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 
 ## Next up
 
-S3 database layer.
+S5 crypto (S4 `Clock` lands with its first user, the rate limiter in S9).

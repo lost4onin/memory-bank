@@ -21,6 +21,7 @@ class ErrorKind(StrEnum):
     NOT_FOUND = "not_found"
     METHOD_NOT_ALLOWED = "method_not_allowed"
     RATE_LIMITED = "rate_limited"
+    UNAVAILABLE = "unavailable"
     INTERNAL = "internal"
 
 
@@ -32,6 +33,7 @@ _STATUS_KIND = {
     405: ErrorKind.METHOD_NOT_ALLOWED,
     422: ErrorKind.VALIDATION,
     429: ErrorKind.RATE_LIMITED,
+    503: ErrorKind.UNAVAILABLE,
 }
 _MESSAGES = {
     ErrorKind.VALIDATION: "That request does not look right.",
@@ -40,6 +42,7 @@ _MESSAGES = {
     ErrorKind.NOT_FOUND: "Nothing here.",
     ErrorKind.METHOD_NOT_ALLOWED: "Not allowed.",
     ErrorKind.RATE_LIMITED: "Too many tries. Wait a little.",
+    ErrorKind.UNAVAILABLE: "Taking a short nap. Try again soon.",
     ErrorKind.INTERNAL: "Something broke on our side.",
 }
 

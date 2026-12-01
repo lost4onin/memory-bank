@@ -2,6 +2,7 @@
 
 from typing import Literal
 
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["development", "test", "production"]
@@ -14,6 +15,21 @@ class Settings(BaseSettings):
 
     environment: Environment = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    database_url: str = "sqlite:///./memory_bank.db"
+
+    @field_validator("database_url")
+    @classmethod
+    def _psycopg_driver(cls, url: str) -> str:
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url.removeprefix(prefix)
+        return url
+
+    @model_validator(mode="after")
+    def _production_needs_postgres(self) -> "Settings":
+        if self.is_production and not self.database_url.startswith("postgresql+psycopg://"):
+            raise ValueError("DATABASE_URL must point at Postgres in production")
+        return self
 
     @property
     def is_production(self) -> bool:
