@@ -8,11 +8,11 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [x] S2 typed settings, JSON logs with request id and secret scrubbing, one error shape, `/healthz`
 - [x] S3 database layer: models, Alembic migration 1, `UserScopedRepository`, `/readyz`
 - [x] S5 crypto: HKDF per-user keys, `version | key_id | nonce | ciphertext` envelope, AES-GCM
+- [x] S6 seed bank: 120 questions, 40 per tone, validated loader
 
 ## To do
 
 - [ ] S4 `Clock` and fake clock
-- [ ] S6 question seed bank with tone tags
 - [ ] S7 safety checker for questions
 - [ ] S8 daily picker
 - [ ] S9 security layer: headers and nonce CSP, CSRF, Postgres-backed rate limiter
@@ -31,4 +31,4 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 
 ## Next up
 
-S6 question seed bank (S4 `Clock` lands with its first user, the rate limiter in S9).
+S7 safety checker (S4 `Clock` lands with its first user, the rate limiter in S9).
