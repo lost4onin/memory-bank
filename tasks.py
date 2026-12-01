@@ -6,7 +6,7 @@ import sys
 PY = sys.executable
 TASKS: dict[str, list[list[str]]] = {
     "lint": [[PY, "-m", "ruff", "check", "."], [PY, "-m", "ruff", "format", "--check", "."]],
-    "fix": [[PY, "-m", "ruff", "check", "--fix", "."], [PY, "-m", "ruff", "format", "."]],
+    "fix": [[PY, "-m", "ruff", "format", "."], [PY, "-m", "ruff", "check", "--fix", "."]],
     "types": [[PY, "-m", "mypy"]],
     "test": [[PY, "-m", "pytest"]],
     "audit": [[PY, "-m", "pip_audit", "-r", "requirements.txt"]],
