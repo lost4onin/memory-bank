@@ -39,6 +39,8 @@ def test_crash_is_500_without_internals(settings: Settings) -> None:
     assert response.json()["error"]["kind"] == "internal"
     assert "secret" not in response.text
     assert "Traceback" not in response.text
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.json()["error"]["request_id"] == response.headers["X-Request-ID"]
 
 
 def test_wrong_method_is_405(settings: Settings) -> None:

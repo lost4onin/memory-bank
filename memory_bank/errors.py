@@ -1,12 +1,12 @@
 """One error shape for every failure: {"error": {"kind", "message", "request_id"}}."""
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from enum import StrEnum
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException
 
 from memory_bank.logs import request_id_var
@@ -76,7 +76,18 @@ async def _unhandled(_: Request, exc: Exception) -> JSONResponse:
     return error_response(500, ErrorKind.INTERNAL)
 
 
+async def crash_guard(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """Innermost middleware: turns a crash into the error shape while the outer
+    middlewares (request id, security headers) still get to decorate the response."""
+    try:
+        return await call_next(request)
+    except Exception as exc:
+        return await _unhandled(request, exc)
+
+
 def install_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(HTTPException, _http_error)
     app.add_exception_handler(RequestValidationError, _validation_error)
-    app.add_exception_handler(Exception, _unhandled)
+    app.middleware("http")(crash_guard)
