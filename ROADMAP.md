@@ -11,11 +11,11 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [x] S6 seed bank: 120 questions, 40 per tone, validated loader
 - [x] S7 safety checker: blocklist by category, length, markup and link rules
 - [x] S8 daily picker: seeded per user and day, tone dial, no tone three days running
+- [x] S9 security: headers and nonce CSP, signed double-submit CSRF, SQL-backed rate limiter
+- [x] S4 `Clock` port (system clock in the app, fake in tests), landed with the rate limiter
 
 ## To do
 
-- [ ] S4 `Clock` and fake clock
-- [ ] S9 security layer: headers and nonce CSP, CSRF, Postgres-backed rate limiter
 - [ ] S10 GitHub OAuth login, sessions, logout (needs OAuth app)
 - [ ] S11 Google OAuth (needs OAuth client)
 - [ ] S12 auth guard and route protection test
@@ -31,4 +31,4 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 
 ## Next up
 
-S9 security layer (S4 `Clock` lands with its first user, the rate limiter in S9).
+S10 GitHub OAuth, once the OAuth app exists. Old `rate_limits` windows still need purging (S29 cron).
