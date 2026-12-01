@@ -9,11 +9,11 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [x] S3 database layer: models, Alembic migration 1, `UserScopedRepository`, `/readyz`
 - [x] S5 crypto: HKDF per-user keys, `version | key_id | nonce | ciphertext` envelope, AES-GCM
 - [x] S6 seed bank: 120 questions, 40 per tone, validated loader
+- [x] S7 safety checker: blocklist by category, length, markup and link rules
 
 ## To do
 
 - [ ] S4 `Clock` and fake clock
-- [ ] S7 safety checker for questions
 - [ ] S8 daily picker
 - [ ] S9 security layer: headers and nonce CSP, CSRF, Postgres-backed rate limiter
 - [ ] S10 GitHub OAuth login, sessions, logout (needs OAuth app)
@@ -31,4 +31,4 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 
 ## Next up
 
-S7 safety checker (S4 `Clock` lands with its first user, the rate limiter in S9).
+S8 daily picker (S4 `Clock` lands with its first user, the rate limiter in S9).
