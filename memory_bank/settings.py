@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     )
 
     environment: Environment = "development"
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     @property
     def is_production(self) -> bool:
