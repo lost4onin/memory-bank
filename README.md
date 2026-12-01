@@ -1,0 +1,15 @@
+# Cherish it, while you can
+
+One question a day (sincere, funny or quietly unsettling). Answer with words or
+a photo; it is kept, private, for a year. Repo name: `memory-bank`.
+
+## Run locally
+
+Python 3.12+.
+
+```
+py -3.12 -m venv .venv
+.venv\Scripts\pip install -r requirements-dev.txt
+.venv\Scripts\python tasks.py check
+.venv\Scripts\python tasks.py dev
+```

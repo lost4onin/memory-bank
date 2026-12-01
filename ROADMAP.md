@@ -1,0 +1,34 @@
+# Roadmap
+
+Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the final review.
+
+## Done
+
+- [x] S0 baseline and S1 scaffold: FastAPI app, pinned deps, pytest, ruff, mypy, licence, SECURITY.md
+
+## To do
+
+- [ ] S2 typed settings, structured logs with request id and secret scrubbing, error handler
+- [ ] S3 database layer, Alembic, migration 1, `UserScopedRepository`
+- [ ] S4 `Clock` and fake clock
+- [ ] S5 crypto: HKDF per-user keys, envelope format, AES-GCM
+- [ ] S6 question seed bank with tone tags
+- [ ] S7 safety checker for questions
+- [ ] S8 daily picker
+- [ ] S9 security layer: headers and nonce CSP, CSRF, Postgres-backed rate limiter
+- [ ] S10 GitHub OAuth login, sessions, logout (needs OAuth app)
+- [ ] S11 Google OAuth (needs OAuth client)
+- [ ] S12 auth guard and route protection test
+- [ ] S13 to S15 Today page, text answers, answer page
+- [ ] S16 to S20 image pipeline, compressor, storage accounting, `ImageStore`, image serving (S19 needs storage choice)
+- [ ] S21 to S23 archive, search, "a year ago today"
+- [ ] S24 to S26 settings, export and deletion, retention job
+- [ ] S27 LLM question top-up (needs LLM key)
+- [ ] S28 to S30 web push, daily cron, PWA and offline queue
+- [ ] S31, S31a to S31c design pass and mascots
+- [ ] S32 docs, ADRs, deploy notes
+- [ ] SZ final review and fixes (S33)
+
+## Next up
+
+S2 typed settings and logging.
