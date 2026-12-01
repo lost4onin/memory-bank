@@ -4,7 +4,7 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 
 ## Done
 
-- [x] S0 baseline and S1 scaffold: FastAPI app, pinned deps, pytest, ruff, mypy, licence, SECURITY.md
+- [x] S0 baseline and S1 scaffold: FastAPI app, pinned deps, pytest, ruff, mypy, licence, SECURITY.md, CI (lint, types, tests, import check, pip-audit)
 
 ## To do
 
