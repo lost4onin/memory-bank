@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from memory_bank.db.engine import make_engine
 from memory_bank.errors import install_error_handlers
 from memory_bank.logs import configure_logging, request_id_middleware
+from memory_bank.security.csrf import install_csrf
 from memory_bank.security.headers import security_headers
 from memory_bank.settings import Settings
 
@@ -21,7 +22,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=None if settings.is_production else "/openapi.json",
     )
 
-    # Middleware added last runs first: request id, then headers, then the crash guard.
+    # Middleware added last runs first: request id, headers, crash guard, then CSRF.
+    install_csrf(
+        app, settings.session_secret.get_secret_value().encode(), secure=settings.is_production
+    )
     install_error_handlers(app)
     app.middleware("http")(security_headers)
     app.middleware("http")(request_id_middleware)
