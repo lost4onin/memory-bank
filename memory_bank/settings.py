@@ -1,5 +1,7 @@
 """Typed settings, validated once at startup. Secrets are never printed."""
 
+import base64
+import binascii
 import secrets
 from typing import Literal
 
@@ -21,6 +23,23 @@ class Settings(BaseSettings):
     session_secret: SecretStr = Field(
         default_factory=lambda: SecretStr(secrets.token_urlsafe(32)), min_length=32
     )
+    # 32 random bytes, base64url encoded (see .env.example for a one-liner).
+    encryption_master_key: SecretStr = Field(
+        default_factory=lambda: SecretStr(
+            base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
+        )
+    )
+
+    @field_validator("encryption_master_key")
+    @classmethod
+    def _thirty_two_bytes(cls, value: SecretStr) -> SecretStr:
+        try:
+            raw = base64.urlsafe_b64decode(value.get_secret_value().encode())
+        except (binascii.Error, ValueError):
+            raise ValueError("ENCRYPTION_MASTER_KEY must be base64") from None
+        if len(raw) != 32:
+            raise ValueError("ENCRYPTION_MASTER_KEY must decode to 32 bytes")
+        return value
 
     @field_validator("database_url")
     @classmethod
@@ -36,7 +55,13 @@ class Settings(BaseSettings):
             raise ValueError("DATABASE_URL must point at Postgres in production")
         if self.is_production and "session_secret" not in self.model_fields_set:
             raise ValueError("SESSION_SECRET is required in production")
+        if self.is_production and "encryption_master_key" not in self.model_fields_set:
+            raise ValueError("ENCRYPTION_MASTER_KEY is required in production")
         return self
+
+    @property
+    def master_key(self) -> bytes:
+        return base64.urlsafe_b64decode(self.encryption_master_key.get_secret_value().encode())
 
     @property
     def is_production(self) -> bool:

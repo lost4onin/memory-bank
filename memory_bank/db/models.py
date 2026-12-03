@@ -129,7 +129,10 @@ class Assignment(Base):
 
 class Answer(Base):
     __tablename__ = "answers"
-    __table_args__ = (Index("ix_answers_user_created", "user_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_answers_user_created", "user_id", "created_at"),
+        UniqueConstraint("user_id", "client_key", name="uq_answers_user_client_key"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
     user_id: Mapped[uuid.UUID] = _owner()
@@ -140,6 +143,8 @@ class Answer(Base):
     kind: Mapped[AnswerKind] = mapped_column(_enum(AnswerKind))
     text_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary)
     image_ref: Mapped[str | None] = mapped_column(String(200))
+    # Idempotency key from the page or the offline queue: a retried save finds its answer.
+    client_key: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     created_at: Mapped[datetime] = _ts()
     expires_at: Mapped[datetime] = mapped_column(UtcDateTime, index=True)
 

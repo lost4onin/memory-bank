@@ -31,8 +31,12 @@ class Today:
     text: str
     tone: Tone
     skipped: bool
-    answered: bool
+    kept_until: date | None
     reported: bool
+
+    @property
+    def answered(self) -> bool:
+        return self.kept_until is not None
 
 
 class TodayService:
@@ -77,6 +81,7 @@ class TodayService:
                 if assignment is None:
                     raise
         question = self._db.get_one(Question, assignment.question_id)
+        answer = Answers(self._db, self._user.id).for_assignment(assignment.id)
         return Today(
             assignment_id=assignment.id,
             day=self._day,
@@ -84,7 +89,7 @@ class TodayService:
             text=question.text,
             tone=question.tone,
             skipped=assignment.skipped_at is not None,
-            answered=Answers(self._db, self._user.id).for_assignment(assignment.id) is not None,
+            kept_until=None if answer is None else answer.expires_at.date(),
             reported=question.id in self._reports.question_ids(),
         )
 

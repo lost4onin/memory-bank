@@ -70,6 +70,7 @@ def test_production_uses_a_host_prefixed_secure_cookie() -> None:
         environment="production",
         database_url="postgresql://u:p@localhost/db",
         session_secret=SecretStr("z" * 32),
+        encryption_master_key=SecretStr("A" * 43 + "="),
     )
     cookie = TestClient(create_app(settings)).get("/healthz").headers["set-cookie"]
     assert cookie.startswith("__Host-csrf=")

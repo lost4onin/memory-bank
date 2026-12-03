@@ -1,9 +1,13 @@
+import base64
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr, ValidationError
 
 from memory_bank.main import create_app
 from memory_bank.settings import Environment, Settings
+
+KEY = base64.urlsafe_b64encode(bytes(32)).decode()
 
 
 def test_unknown_environment_fails_fast(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -19,6 +23,7 @@ def test_api_docs_exist_only_outside_production(environment: Environment, status
         environment=environment,
         database_url="postgresql://u:p@localhost/db",
         session_secret=SecretStr("x" * 32),
+        encryption_master_key=SecretStr(KEY),
     )
     assert TestClient(create_app(settings)).get("/openapi.json").status_code == status
 
@@ -51,3 +56,25 @@ def test_production_requires_a_real_session_secret() -> None:
 def test_secrets_do_not_leak_through_repr() -> None:
     settings = Settings(_env_file=None, session_secret=SecretStr("y" * 40))  # type: ignore[call-arg]
     assert "y" * 40 not in repr(settings)
+
+
+@pytest.mark.parametrize("key", ["not base64!", base64.urlsafe_b64encode(bytes(16)).decode()])
+def test_a_malformed_master_key_fails_fast(key: str) -> None:
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, encryption_master_key=SecretStr(key))  # type: ignore[call-arg]
+
+
+def test_production_requires_a_master_key() -> None:
+    with pytest.raises(ValidationError, match="ENCRYPTION_MASTER_KEY"):
+        Settings(  # type: ignore[call-arg]
+            _env_file=None,
+            environment="production",
+            database_url="postgresql://u:p@localhost/db",
+            session_secret=SecretStr("x" * 32),
+        )
+
+
+def test_the_master_key_decodes_to_raw_bytes() -> None:
+    settings = Settings(_env_file=None, encryption_master_key=SecretStr(KEY))  # type: ignore[call-arg]
+    assert settings.master_key == bytes(32)
+    assert KEY not in repr(settings)

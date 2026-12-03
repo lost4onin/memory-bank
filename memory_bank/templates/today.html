@@ -17,11 +17,12 @@
   <span class="chip">{{ tone_label }}</span>
   <h1 class="question" id="question" tabindex="-1">{{ today.text }}</h1>
   {% if today.answered %}
-  <p class="notice" role="status">Answered. It is in your archive.</p>
+  <p class="notice" role="status">Answered. Kept until {{ today.kept_until.strftime("%d %B %Y") }}, then deleted.</p>
   {% elif today.skipped %}
   <p class="notice" role="status">Skipped. A new question arrives tomorrow.</p>
   {% else %}
   <div class="actions">
+    <a class="btn btn-primary" href="/answer">Answer</a>
     <form method="post" action="/today/skip">
       <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
       <button class="btn btn-secondary" type="submit">Skip today</button>

@@ -1,5 +1,6 @@
 """Repositories for user data. Each one is scoped to a single user by construction."""
 
+import uuid
 from collections.abc import Sequence
 from datetime import date, datetime
 
@@ -35,6 +36,9 @@ class Answers(UserScopedRepository[Answer]):
 
     def for_assignment(self, assignment_id: int) -> Answer | None:
         return self._first(Answer.assignment_id == assignment_id)
+
+    def by_client_key(self, client_key: uuid.UUID) -> Answer | None:
+        return self._first(Answer.client_key == client_key)
 
 
 class Reports(UserScopedRepository[Report]):

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Answer · Cherish it{% endblock %}
+{% block header_end %}<a class="btn-text" href="/today">Back</a>{% endblock %}
+{% block main %}
+{% set tone_label = {"sincere": "Sincere", "funny": "Funny", "horror": "Unsettling"}[today.tone] %}
+<span class="chip">{{ tone_label }}</span>
+<h1 class="question">{{ today.text }}</h1>
+<form method="post" action="/answer" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+  <input type="hidden" name="client_key" value="{{ client_key }}">
+  <label class="label" for="text">Your answer</label>
+  <textarea class="box-input" id="text" name="text" rows="8" maxlength="{{ max_text }}" required
+    {% if error %}aria-describedby="error" aria-invalid="true"{% endif %}>{{ text }}</textarea>
+  {% if error %}<p class="notice" id="error" role="alert">{{ error }}</p>{% endif %}
+  <button class="btn btn-primary" type="submit">Save to my archive</button>
+  <p class="quiet">Kept for 366 days, then deleted.</p>
+</form>
+{% endblock %}
