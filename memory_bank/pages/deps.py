@@ -2,7 +2,7 @@
 the signed-in user and the template renderer."""
 
 from collections.abc import Iterator
-from datetime import datetime
+from datetime import date, datetime
 from importlib.resources import files
 from typing import Annotated
 
@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from memory_bank.auth.web import UserId
 from memory_bank.db.models import User
+from memory_bank.mascots import Mascot, load_cycle, mascot_for
 
 templates = Jinja2Templates(directory=str(files("memory_bank").joinpath("templates")))
 
@@ -37,3 +38,14 @@ def now(request: Request) -> datetime:
 
 
 Now = Annotated[datetime, Depends(now)]
+
+
+def mascot(request: Request, today: date, joined: date | None) -> Mascot:
+    """The day's mascot. Development builds accept `?mascot=<id>` to force one."""
+    cycle = load_cycle()
+    forced = request.query_params.get("mascot", "")
+    if request.app.state.development:
+        for candidate in cycle:
+            if candidate.id == forced:
+                return candidate
+    return mascot_for(today, joined, cycle)

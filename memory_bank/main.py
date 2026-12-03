@@ -51,9 +51,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.session_store = SessionStore(sessions, clock, signing_key)
     app.state.session_cookie = web.SessionCookie(secure=settings.is_production)
     app.state.cipher = EnvelopeCipher({1: settings.master_key}, current_key_id=1)
-    app.state.dev_login = not settings.is_production
+    app.state.development = not settings.is_production
     app.include_router(web.router)
-    if app.state.dev_login:
+    if app.state.development:
         app.include_router(dev.router)
     app.include_router(landing.router)
     app.include_router(today.router)

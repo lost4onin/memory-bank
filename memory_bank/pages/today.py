@@ -4,8 +4,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
 from starlette.responses import Response
 
-from memory_bank.pages.deps import CurrentUser, Db, Now, templates
-from memory_bank.today import TodayService
+from memory_bank.pages.deps import CurrentUser, Db, Now, mascot, templates
+from memory_bank.today import TodayService, local_day
 
 router = APIRouter()
 
@@ -13,7 +13,11 @@ router = APIRouter()
 @router.get("/today")
 def today_page(request: Request, user: CurrentUser, db: Db, now: Now) -> Response:
     today = TodayService(db, user, now).get()
-    return templates.TemplateResponse(request, "today.html", {"today": today})
+    day = local_day(now, user.time_zone)
+    joined = local_day(user.created_at, user.time_zone)
+    return templates.TemplateResponse(
+        request, "today.html", {"today": today, "mascot": mascot(request, day, joined)}
+    )
 
 
 @router.post("/today/skip")

@@ -1,7 +1,9 @@
 {% extends "base.html" %}
+{% import "_mascot.html" as m %}
 {% block main %}
-<h1 class="headline">Dear diary, I have questions.</h1>
-<p class="quiet">One question a day. Answers are kept for a year, then deleted.</p>
+<div class="mascot-stage">{{ m.art(mascot, 170, 212) }}</div>
+<h1 class="headline">{{ mascot.big }}</h1>
+{{ m.footer(mascot) }}
 {% if dev_login %}
 <form method="post" action="/dev/login" class="stack">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">

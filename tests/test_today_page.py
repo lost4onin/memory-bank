@@ -2,11 +2,13 @@ from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from memory_bank.db.models import Question, QuestionSource, QuestionStatus
 from memory_bank.main import create_app
+from memory_bank.mascots import load_cycle, mascot_for
 from memory_bank.questions.tones import Tone
 from memory_bank.settings import Settings
 from tests.web import browser, signed_in
@@ -80,3 +82,29 @@ def test_static_css_is_served(client: TestClient) -> None:
     response = client.get("/static/app.css")
     assert response.status_code == 200
     assert "--ink" in response.text
+
+
+def test_a_new_user_meets_the_diary_on_today(client: TestClient) -> None:
+    page = client.get("/today").text
+    assert 'src="/static/mascots/01-diary.svg" alt="" aria-hidden="true"' in page
+    assert "One a day. Kept for a year." in page
+
+
+def test_dev_builds_can_force_a_mascot(settings: Settings, engine: Engine) -> None:
+    page = browser(create_app(settings)).get("/?mascot=ghost").text
+    assert "Write like nobody&#39;s reading." in page
+    assert "14-ghost.svg" in page
+
+
+def test_production_ignores_the_forced_mascot(settings: Settings) -> None:
+    production = settings.model_copy(
+        update={
+            "environment": "production",
+            "database_url": "postgresql+psycopg://u:p@localhost/db",
+            "session_secret": SecretStr("x" * 40),
+        }
+    )
+    expected = mascot_for(datetime.now(UTC).date(), None, load_cycle())
+    page = TestClient(create_app(production)).get("/?mascot=ghost").text
+    assert f"{expected.file}" in page
+    assert 'action="/dev/login"' not in page

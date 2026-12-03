@@ -1,0 +1,6 @@
+{% macro art(mascot, width, height) -%}
+<img class="mascot" src="/static/mascots/{{ mascot.file }}" alt="" aria-hidden="true" width="{{ width }}" height="{{ height }}">
+{%- endmacro %}
+{% macro footer(mascot) -%}
+<p class="footer-line">{{ mascot.small }}</p>
+{%- endmacro %}

@@ -1,0 +1,141 @@
+{
+  "cycle_length": 15,
+  "note": "Order is the cycle order. Text is the exact copy to use. The tombstone SVG uses the Alfa Slab One font for the RIP text.",
+  "mascots": [
+    {
+      "order": 1,
+      "id": "diary",
+      "name": "Diary with teeth",
+      "file": "01-diary.svg",
+      "big": "Dear diary, I have questions.",
+      "small": "One a day. Kept for a year.",
+      "icon": "lock"
+    },
+    {
+      "order": 2,
+      "id": "hourglass",
+      "name": "Worried hourglass",
+      "file": "02-hourglass.svg",
+      "big": "You'll forget this by Thursday.",
+      "small": "So write it down. We keep it for 366 days.",
+      "icon": "clock"
+    },
+    {
+      "order": 3,
+      "id": "jar",
+      "name": "Memory jar",
+      "file": "03-jar.svg",
+      "big": "Keep the weird ones.",
+      "small": "Your answers, in a jar, for a year.",
+      "icon": "home"
+    },
+    {
+      "order": 4,
+      "id": "key",
+      "name": "Suspicious key",
+      "file": "04-key.svg",
+      "big": "Future you is going to ask.",
+      "small": "Locked up, and opened only for you.",
+      "icon": "lock"
+    },
+    {
+      "order": 5,
+      "id": "tombstone",
+      "name": "Little tombstone",
+      "file": "05-tombstone.svg",
+      "big": "Here lies yesterday.",
+      "small": "Kept for a year, then buried for good.",
+      "icon": "home"
+    },
+    {
+      "order": 6,
+      "id": "cassette",
+      "name": "Cassette",
+      "file": "06-cassette.svg",
+      "big": "Press record on today.",
+      "small": "One answer a day. Kept for a year.",
+      "icon": "clock"
+    },
+    {
+      "order": 7,
+      "id": "cat",
+      "name": "Black cat",
+      "file": "07-cat.svg",
+      "big": "Even the cat remembers.",
+      "small": "Write down what it was called.",
+      "icon": "home"
+    },
+    {
+      "order": 8,
+      "id": "polaroid",
+      "name": "Polaroid camera",
+      "file": "08-polaroid.svg",
+      "big": "Say cheese, then say why.",
+      "small": "Words and photos, kept for a year.",
+      "icon": "eye"
+    },
+    {
+      "order": 9,
+      "id": "eyeball",
+      "name": "Eyeball",
+      "file": "09-eyeball.svg",
+      "big": "Someone's watching. It's you.",
+      "small": "Private to you. Nobody else gets in.",
+      "icon": "lock"
+    },
+    {
+      "order": 10,
+      "id": "pencil",
+      "name": "Pencil",
+      "file": "10-pencil.svg",
+      "big": "Write it before it fades.",
+      "small": "Nothing gets erased for 366 days.",
+      "icon": "pen"
+    },
+    {
+      "order": 11,
+      "id": "mirror",
+      "name": "Hand mirror",
+      "file": "11-mirror.svg",
+      "big": "Meet who you were last year.",
+      "small": "Old answers come back to say hi.",
+      "icon": "clock"
+    },
+    {
+      "order": 12,
+      "id": "chest",
+      "name": "Mimic chest",
+      "file": "12-chest.svg",
+      "big": "Treasure chest. Teeth included.",
+      "small": "Your memories, guarded for a year.",
+      "icon": "lock"
+    },
+    {
+      "order": 13,
+      "id": "lightbulb",
+      "name": "Lightbulb",
+      "file": "13-lightbulb.svg",
+      "big": "A thought a day keeps the amnesia away.",
+      "small": "One question. One answer.",
+      "icon": "star"
+    },
+    {
+      "order": 14,
+      "id": "ghost",
+      "name": "Ghost with quill",
+      "file": "14-ghost.svg",
+      "big": "Write like nobody's reading.",
+      "small": "Nobody is. It's private to you.",
+      "icon": "pen"
+    },
+    {
+      "order": 15,
+      "id": "door",
+      "name": "Door with a peephole",
+      "file": "15-door.svg",
+      "big": "Knock, knock. It's you.",
+      "small": "Behind this door: your year.",
+      "icon": "lock"
+    }
+  ]
+}
