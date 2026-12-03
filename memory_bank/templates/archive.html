@@ -1,16 +1,24 @@
 {% extends "base.html" %}
 {% import "_entry.html" as e %}
-{% block title %}Archive · Cherish it{% endblock %}
+{% block title %}Archive Â· Cherish it{% endblock %}
 {% block header_end %}<a class="btn-text" href="/today">Today</a>{% endblock %}
 {% block main %}
 <h1 class="page-title">Archive</h1>
+<form method="get" action="/archive" role="search" class="search">
+  <label class="visually-hidden" for="q">Search your answers</label>
+  <input class="pill-input" id="q" name="q" type="search" maxlength="100" value="{{ q }}" placeholder="Search your answers">
+</form>
 {% for month in months %}
 <section class="month" aria-labelledby="m-{{ month.first_day.isoformat() }}">
   <h2 class="label" id="m-{{ month.first_day.isoformat() }}">{{ month.first_day.strftime("%B %Y") }}</h2>
   {% for entry in month.entries %}{{ e.card(entry) }}{% endfor %}
 </section>
 {% else %}
+{% if q %}
+<p class="notice" role="status">Nothing matches “{{ q }}”.</p>
+{% else %}
 <p class="notice">Nothing kept yet. Answer today's question and it lands here.</p>
+{% endif %}
 {% endfor %}
 <p class="footer-line">Answers leave 366 days after you write them.</p>
 {% endblock %}

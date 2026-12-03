@@ -49,3 +49,6 @@ body { margin: 0; padding: 12px; background: var(--page); color: var(--body); fo
 .entry-skipped .entry-question { color: var(--quiet); }
 .entry-preview { margin: 0 0 6px; overflow-wrap: anywhere; white-space: pre-line; }
 .entry-note { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--quiet); }
+.search { margin-bottom: 16px; }
+.search .pill-input { width: 100%; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

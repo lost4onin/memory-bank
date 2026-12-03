@@ -86,6 +86,14 @@ class Archive:
             for assignment, question, answer in rows
         ]
 
-    def months(self) -> list[Month]:
-        grouped = itertools.groupby(self.entries(), key=lambda e: e.day.replace(day=1))
+    def months(self, query: str = "") -> list[Month]:
+        """Entries grouped by month. A query keeps entries whose question or answer
+        contains it, ignoring case; it runs on decrypted text, inside this user's rows."""
+        needle = query.strip().casefold()
+        entries = [
+            e
+            for e in self.entries()
+            if needle in e.question.casefold() or needle in e.text.casefold()
+        ]
+        grouped = itertools.groupby(entries, key=lambda e: e.day.replace(day=1))
         return [Month(first_day=month, entries=list(entries)) for month, entries in grouped]

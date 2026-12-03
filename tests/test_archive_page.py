@@ -60,3 +60,11 @@ def test_other_people_see_their_own_empty_archive(
     _save(client, "Biscuit")
     other = signed_in(create_app(settings), "bob")
     assert "Biscuit" not in other.get("/archive").text
+
+
+def test_search_filters_and_explains_a_miss(client: TestClient) -> None:
+    _save(client, "Biscuit")
+    assert "Biscuit" in client.get("/archive", params={"q": "bisc"}).text
+    page = client.get("/archive", params={"q": "<zebra>"}).text
+    assert "Nothing matches “&lt;zebra&gt;”." in page
+    assert client.get("/archive", params={"q": "x" * 101}).status_code == 422

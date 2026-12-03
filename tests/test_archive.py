@@ -95,3 +95,14 @@ def test_nobody_else_is_in_my_archive(db: Session, ada: User) -> None:
 def test_a_year_and_a_day_later_it_is_gone(db: Session, ada: User) -> None:
     _answer(db, ada, NOW - timedelta(days=366), "too old")
     assert _archive(db, ada).entries() == []
+
+
+def test_search_looks_in_questions_and_answers_ignoring_case(db: Session, ada: User) -> None:
+    _answer(db, ada, NOW - timedelta(days=1), "The cat was called BISCUIT")
+    _answer(db, ada, NOW, "Pancakes")
+    archive = _archive(db, ada)
+    assert [e.text for m in archive.months("biscuit") for e in m.entries] == [
+        "The cat was called BISCUIT"
+    ]
+    assert len([e for m in archive.months("question number") for e in m.entries]) == 2
+    assert archive.months("nowhere") == []
