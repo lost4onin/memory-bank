@@ -49,4 +49,7 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 
 ## Next up
 
-S10 GitHub OAuth, once the OAuth app exists. Without it: sessions plus a dev-only login stub, then S12 to S15, S17, S18, S31a, S31b. Old `rate_limits` windows still need purging (S29 cron).
+S10 GitHub OAuth as soon as the OAuth app exists (then remove the dev sign-in). Until then:
+the photo track (S19 storage choice made by the run after checking the free tiers, then S18,
+S17, S20), then S28 web push and S30 PWA with the small client script (draft, counter, the
+user's time zone). The streak pill waits for a decision on what counts as a streak.
