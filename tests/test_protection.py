@@ -15,6 +15,7 @@ PUBLIC = {
     ("GET", "/"),
     ("GET", "/privacy"),
     ("POST", "/dev/login"),
+    ("GET", "/dev/mascots"),
 }
 
 

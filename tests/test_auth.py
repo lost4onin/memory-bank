@@ -58,4 +58,5 @@ def test_production_has_no_dev_login(settings: Settings) -> None:
     )
     routes = app_routes(create_app(production))
     assert ("POST", "/dev/login") not in routes
+    assert ("GET", "/dev/mascots") not in routes
     assert ("POST", "/auth/logout") in routes

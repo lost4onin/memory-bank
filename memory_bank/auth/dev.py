@@ -1,7 +1,6 @@
-"""Development-only sign-in, so pages can be built before the OAuth apps exist.
-
-The composition root never mounts this router in production. It goes away once
-GitHub sign-in is live."""
+"""Development-only tools: a sign-in so pages can be built before the OAuth apps exist,
+and a mascot gallery for visual checks. The composition root never mounts this router
+in production. The sign-in goes away once GitHub sign-in is live."""
 
 import uuid
 from typing import Annotated
@@ -13,6 +12,8 @@ from starlette.responses import Response
 
 from memory_bank.auth.web import SessionCookie
 from memory_bank.db.models import User
+from memory_bank.mascots import load_cycle
+from memory_bank.pages.deps import templates
 
 router = APIRouter()
 
@@ -38,3 +39,9 @@ def dev_login(request: Request, name: Name) -> Response:
     response = RedirectResponse("/", status_code=303)
     cookie.attach(response, state.session_store.start(user_id, replacing=cookie.read(request)))
     return response
+
+
+@router.get("/dev/mascots")
+def mascot_gallery(request: Request) -> Response:
+    """All fifteen landing mascots on one page, for the 360px check."""
+    return templates.TemplateResponse(request, "dev_mascots.html", {"cycle": load_cycle()})

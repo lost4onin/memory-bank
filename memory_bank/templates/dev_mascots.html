@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "_mascot.html" as m %}
+{% block title %}Mascots (dev) · Cherish it{% endblock %}
+{% block header_end %}{% endblock %}
+{% block main %}
+<p class="notice">Development only. Each block is the landing page layout for one day.</p>
+{% for mascot in cycle %}
+<section class="gallery-day" aria-label="Day {{ mascot.order }}">
+  <p class="label">Day {{ mascot.order }} · {{ mascot.id }}</p>
+  <div class="mascot-stage">{{ m.art(mascot, 170, 212) }}</div>
+  <h2 class="headline">{{ mascot.big }}</h2>
+  {{ m.footer(mascot) }}
+</section>
+{% endfor %}
+{% endblock %}

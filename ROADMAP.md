@@ -18,6 +18,7 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [x] S13 Today page: sealed card, skip, report (a reported question never returns for that user); seed bank synced by `tasks.py migrate`
 - [x] S14 text answers: AES-GCM per user, idempotency key (migration 2), one a day, kept 366 days, rate limited
 - [x] S15 answer page: textarea, save, "Kept until" on Today
+- [x] S31c dev-only gallery of all 15 mascots at `/dev/mascots` (not mounted in production)
 - [x] Menu screen with the day's mascot; every page header links to it
 - [x] S31a and S31b: 15 mascots and copy shipped as is, typed loader, `mascot_for`, landing and Today wired, `?mascot=` in dev only
 - [x] S21 archive: months newest first, skipped days dashed, "kept N more days"
@@ -42,7 +43,7 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [ ] S28 web push (adds a reminder step to the daily job)
 - [ ] S29 rest: storage usage warning step (with S18)
 - [ ] S30 PWA and offline queue
-- [ ] S31 design pass (self-hosted fonts, streak pill, reveal motion, all states), S31c dev gallery at 360px
+- [ ] S31 design pass (self-hosted fonts, streak pill, reveal motion, all states), S31c the 360px look itself (gallery route is built)
 - [ ] S32 docs, ADRs, deploy notes
 - [ ] SZ final review and fixes (S33)
 

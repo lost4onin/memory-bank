@@ -116,3 +116,9 @@ def test_the_menu_lists_the_screens_and_todays_mascot(client: TestClient) -> Non
     for target in ('href="/today"', 'href="/archive"', 'href="/settings"', 'action="/auth/logout"'):
         assert target in page
     assert "Dear diary, I have questions." in page
+
+
+def test_the_dev_gallery_shows_all_fifteen(settings: Settings, engine: Engine) -> None:
+    page = browser(create_app(settings)).get("/dev/mascots").text
+    assert page.count('class="gallery-day"') == 15
+    assert "15-door.svg" in page
