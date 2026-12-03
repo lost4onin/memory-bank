@@ -69,3 +69,8 @@ body { margin: 0; padding: 12px; background: var(--page); color: var(--body); fo
 .prose strong { color: var(--ink); }
 .section { margin-top: 28px; }
 .danger { border: 3px dashed var(--ink); border-radius: 18px; padding: 16px; }
+.menu-link { display: inline-flex; align-items: center; min-height: 44px; font: 800 14px var(--text); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); text-decoration: none; }
+.menu { display: flex; flex-direction: column; }
+.menu a, .menu button { display: block; width: 100%; text-align: left; padding: 14px 0; border: 0; border-bottom: 3px solid var(--ink); background: none; font: 32px/1.1 var(--display); color: var(--ink); text-decoration: none; cursor: pointer; }
+.menu button { color: var(--quiet); border-bottom: 0; }
+.menu-mascot { display: flex; align-items: center; gap: 12px; margin-top: 32px; font: 18px/1.2 var(--display); color: var(--ink); }

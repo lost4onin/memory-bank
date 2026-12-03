@@ -32,3 +32,12 @@ def skip(user: CurrentUser, db: Db, now: Now) -> Response:
 def report(user: CurrentUser, db: Db, now: Now) -> Response:
     TodayService(db, user, now).report()
     return RedirectResponse("/today", status_code=303)
+
+
+@router.get("/menu")
+def menu(request: Request, user: CurrentUser, now: Now) -> Response:
+    day = local_day(now, user.time_zone)
+    joined = local_day(user.created_at, user.time_zone)
+    return templates.TemplateResponse(
+        request, "menu.html", {"mascot": mascot(request, day, joined)}
+    )

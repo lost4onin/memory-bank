@@ -108,3 +108,11 @@ def test_production_ignores_the_forced_mascot(settings: Settings) -> None:
     page = TestClient(create_app(production)).get("/?mascot=ghost").text
     assert f"{expected.file}" in page
     assert 'action="/dev/login"' not in page
+
+
+def test_the_menu_lists_the_screens_and_todays_mascot(client: TestClient) -> None:
+    assert 'href="/menu"' in client.get("/today").text
+    page = client.get("/menu").text
+    for target in ('href="/today"', 'href="/archive"', 'href="/settings"', 'action="/auth/logout"'):
+        assert target in page
+    assert "Dear diary, I have questions." in page

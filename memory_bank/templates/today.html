@@ -1,10 +1,6 @@
 {% extends "base.html" %}
 {% import "_mascot.html" as m %}
 {% block title %}Today · Cherish it{% endblock %}
-{% block header_end %}
-<a class="btn-text" href="/archive">Archive</a>
-<a class="btn-text" href="/settings">Settings</a>
-{% endblock %}
 {% block main %}
 {% if today is none %}
 <p class="notice">No question fits your tone setting today. Try again tomorrow.</p>

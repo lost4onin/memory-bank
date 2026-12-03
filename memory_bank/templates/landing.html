@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_mascot.html" as m %}
+{% block header_end %}{% endblock %}
 {% block main %}
 <div class="mascot-stage">{{ m.art(mascot, 170, 212) }}</div>
 <h1 class="headline">{{ mascot.big }}</h1>
