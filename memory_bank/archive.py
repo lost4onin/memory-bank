@@ -6,6 +6,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
+from typing import Any
 
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
@@ -57,7 +58,7 @@ class Archive:
         plain = self._cipher.decrypt(self._user.id, ciphertext)
         return "" if isinstance(plain, CryptoError) else plain.decode()
 
-    def entries(self) -> list[Entry]:
+    def entries(self, *criteria: Any) -> list[Entry]:
         rows = self._db.execute(
             select(Assignment, Question, Answer)
             .join(Question, Question.id == Assignment.question_id)
@@ -67,8 +68,15 @@ class Archive:
             )
             .where(
                 Assignment.user_id == self._user.id,
-                Assignment.assigned_on > self._today - RETENTION,
-                or_(Answer.id.is_not(None), Assignment.skipped_at.is_not(None)),
+                or_(
+                    Answer.expires_at > self._now,
+                    and_(
+                        Answer.id.is_(None),
+                        Assignment.skipped_at.is_not(None),
+                        Assignment.assigned_on > self._today - RETENTION,
+                    ),
+                ),
+                *criteria,
             )
             .order_by(Assignment.assigned_on.desc())
         )
@@ -85,6 +93,20 @@ class Archive:
             )
             for assignment, question, answer in rows
         ]
+
+    def entry(self, answer_id: uuid.UUID) -> Entry | None:
+        found = self.entries(Answer.id == answer_id)
+        return found[0] if found else None
+
+    def year_ago(self) -> Entry | None:
+        """The answer written on this calendar day last year (29 February looks back
+        to the 28th), while retention still keeps it."""
+        try:
+            then = self._today.replace(year=self._today.year - 1)
+        except ValueError:
+            then = self._today.replace(year=self._today.year - 1, day=28)
+        found = [e for e in self.entries(Assignment.assigned_on == then) if not e.skipped]
+        return found[0] if found else None
 
     def months(self, query: str = "") -> list[Month]:
         """Entries grouped by month. A query keeps entries whose question or answer

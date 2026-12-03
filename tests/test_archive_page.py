@@ -68,3 +68,28 @@ def test_search_filters_and_explains_a_miss(client: TestClient) -> None:
     page = client.get("/archive", params={"q": "<zebra>"}).text
     assert "Nothing matches “&lt;zebra&gt;”." in page
     assert client.get("/archive", params={"q": "x" * 101}).status_code == 422
+
+
+def _answer_id(client: TestClient) -> str:
+    match = re.search(r'href="/archive/([0-9a-f-]{36})"', client.get("/archive").text)
+    assert match is not None
+    return match.group(1)
+
+
+def test_an_entry_opens_in_full(client: TestClient) -> None:
+    _save(client, "Biscuit\nthe brave")
+    page = client.get(f"/archive/{_answer_id(client)}").text
+    assert "Biscuit\nthe brave" in page
+    assert "Kept 366 more days, then deleted." in page
+
+
+def test_someone_elses_entry_is_simply_not_there(
+    client: TestClient, settings: Settings, engine: Engine
+) -> None:
+    _save(client, "Biscuit")
+    answer_id = _answer_id(client)
+    other = signed_in(create_app(settings), "bob")
+    response = other.get(f"/archive/{answer_id}")
+    assert response.status_code == 404
+    assert "Biscuit" not in response.text
+    assert client.get("/archive/not-a-uuid").status_code == 422

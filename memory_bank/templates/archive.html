@@ -8,6 +8,14 @@
   <label class="visually-hidden" for="q">Search your answers</label>
   <input class="pill-input" id="q" name="q" type="search" maxlength="100" value="{{ q }}" placeholder="Search your answers">
 </form>
+{% if year_ago %}
+<section class="year-ago" aria-labelledby="year-ago">
+  <h2 class="label" id="year-ago">A year ago today</h2>
+  <h3 class="entry-question"><a href="/archive/{{ year_ago.answer_id }}">{{ year_ago.question }}</a></h3>
+  <p class="entry-preview">{{ year_ago.preview }}</p>
+  <p class="entry-note">{{ e.kept(year_ago.expires_in_days) }}</p>
+</section>
+{% endif %}
 {% for month in months %}
 <section class="month" aria-labelledby="m-{{ month.first_day.isoformat() }}">
   <h2 class="label" id="m-{{ month.first_day.isoformat() }}">{{ month.first_day.strftime("%B %Y") }}</h2>

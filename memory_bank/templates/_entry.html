@@ -7,7 +7,7 @@
 {% macro card(entry) -%}
 <article class="entry{% if entry.skipped %} entry-skipped{% endif %}">
   <p class="entry-meta"><span>{{ entry.day.strftime("%a %d %b") }}</span><span class="chip">{{ tone_label(entry.tone) }}</span></p>
-  <h3 class="entry-question">{{ entry.question }}</h3>
+  <h3 class="entry-question">{% if entry.skipped %}{{ entry.question }}{% else %}<a href="/archive/{{ entry.answer_id }}">{{ entry.question }}</a>{% endif %}</h3>
   {% if entry.skipped %}
   <p class="entry-note">Skipped</p>
   {% else %}

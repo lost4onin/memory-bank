@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% import "_entry.html" as e %}
+{% block title %}{{ entry.day.strftime("%d %B %Y") }} · Cherish it{% endblock %}
+{% block header_end %}<a class="btn-text" href="/archive">Back</a>{% endblock %}
+{% block main %}
+<p class="entry-meta"><span>{{ entry.day.strftime("%A %d %B %Y") }}</span><span class="chip">{{ e.tone_label(entry.tone) }}</span></p>
+<h1 class="question">{{ entry.question }}</h1>
+<p class="entry-full">{{ entry.text }}</p>
+<p class="footer-line">{{ e.kept(entry.expires_in_days) }}, then deleted.</p>
+{% endblock %}

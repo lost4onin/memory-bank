@@ -106,3 +106,37 @@ def test_search_looks_in_questions_and_answers_ignoring_case(db: Session, ada: U
     ]
     assert len([e for m in archive.months("question number") for e in m.entries]) == 2
     assert archive.months("nowhere") == []
+
+
+def test_one_entry_by_id_for_its_owner_only(db: Session, ada: User) -> None:
+    _answer(db, ada, NOW, "Biscuit")
+    answer_id = _archive(db, ada).entries()[0].answer_id
+    assert answer_id is not None
+    entry = _archive(db, ada).entry(answer_id)
+    assert entry is not None
+    assert entry.text == "Biscuit"
+    assert _archive(db, _user(db, "bob")).entry(answer_id) is None
+    assert _archive(db, ada).entry(uuid.uuid4()) is None
+
+
+def test_a_year_ago_today_finds_last_years_answer(db: Session, ada: User) -> None:
+    _answer(db, ada, datetime(2025, 12, 3, 20, 0, tzinfo=UTC), "last year")
+    _answer(db, ada, NOW - timedelta(days=1), "yesterday")
+    found = _archive(db, ada).year_ago()
+    assert found is not None
+    assert found.text == "last year"
+    assert found.expires_in_days == 1
+
+
+def test_no_year_ago_without_one(db: Session, ada: User) -> None:
+    _answer(db, ada, NOW - timedelta(days=1), "yesterday")
+    assert _archive(db, ada).year_ago() is None
+
+
+def test_a_leap_day_looks_back_to_the_28th(db: Session, ada: User) -> None:
+    written = datetime(2027, 2, 28, 9, 0, tzinfo=UTC)
+    _answer(db, ada, written, "leap")
+    archive = Archive(db, ada, datetime(2028, 2, 29, 8, 0, tzinfo=UTC), CIPHER)
+    found = archive.year_ago()
+    assert found is not None
+    assert found.expires_in_days == 0
