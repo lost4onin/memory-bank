@@ -7,7 +7,7 @@ from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, StatementError
 from sqlalchemy.orm import Session
 
 from memory_bank.db.engine import make_engine
@@ -134,3 +134,27 @@ def test_readyz_reports_database_health(settings: Settings, engine: Engine) -> N
     response = TestClient(create_app(broken)).get("/readyz")
     assert response.status_code == 503
     assert response.json()["error"]["kind"] == "unavailable"
+
+
+def test_timestamps_come_back_aware_and_utc(db: Session) -> None:
+    user = _user(db, "tz")
+    db.commit()
+    db.expire_all()
+    loaded = db.scalar(select(User).where(User.id == user.id))
+    assert loaded is not None
+    assert loaded.created_at == NOW
+    assert loaded.created_at.tzinfo is UTC
+
+
+def test_naive_timestamps_are_refused(db: Session) -> None:
+    db.add(
+        User(
+            id=uuid.uuid4(),
+            provider="dev",
+            provider_user_id="naive",
+            display_name="naive",
+            created_at=datetime(2026, 1, 1),
+        )
+    )
+    with pytest.raises(StatementError):
+        db.commit()

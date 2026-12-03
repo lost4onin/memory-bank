@@ -1,7 +1,7 @@
 """Tables. Every row of user data carries user_id and cascades on account deletion."""
 
 import uuid
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from enum import StrEnum
 
 from sqlalchemy import (
@@ -17,9 +17,29 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
 )
+from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.types import TypeDecorator
 
 from memory_bank.questions.tones import Tone, ToneSetting
+
+
+class UtcDateTime(TypeDecorator[datetime]):
+    """Timezone-aware UTC on the way in and out. SQLite drops the offset on storage,
+    so values read back are tagged as UTC again; naive values are refused on write."""
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        if value is not None and value.tzinfo is None:
+            raise ValueError("naive datetime")
+        return None if value is None else value.astimezone(UTC)
+
+    def process_result_value(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        if value is None:
+            return None
+        return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
 
 
 class Base(DeclarativeBase):
@@ -55,7 +75,7 @@ def _enum[E: StrEnum](enum: type[E]) -> Enum:
 
 
 def _ts() -> Mapped[datetime]:
-    return mapped_column(DateTime(timezone=True))
+    return mapped_column(UtcDateTime)
 
 
 def _owner() -> Mapped[uuid.UUID]:
@@ -104,7 +124,7 @@ class Assignment(Base):
     user_id: Mapped[uuid.UUID] = _owner()
     question_id: Mapped[int] = mapped_column(ForeignKey("questions.id"))
     assigned_on: Mapped[date] = mapped_column(Date)
-    skipped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    skipped_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
 
 
 class Answer(Base):
@@ -121,7 +141,7 @@ class Answer(Base):
     text_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary)
     image_ref: Mapped[str | None] = mapped_column(String(200))
     created_at: Mapped[datetime] = _ts()
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime, index=True)
 
 
 class PushSubscription(Base):
@@ -162,7 +182,7 @@ class RateLimit(Base):
     __tablename__ = "rate_limits"
 
     key: Mapped[str] = mapped_column(String(128), primary_key=True)
-    window_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    window_start: Mapped[datetime] = mapped_column(UtcDateTime, primary_key=True)
     count: Mapped[int] = mapped_column(Integer)
 
 
