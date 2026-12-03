@@ -19,6 +19,7 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [x] S14 text answers: AES-GCM per user, idempotency key (migration 2), one a day, kept 366 days, rate limited
 - [x] S15 answer page: textarea, save, "Kept until" on Today
 - [x] S31a and S31b: 15 mascots and copy shipped as is, typed loader, `mascot_for`, landing and Today wired, `?mascot=` in dev only
+- [x] S21 archive: months newest first, skipped days dashed, "kept N more days"
 - [x] S16 server-side photo pipeline: decode check, pixel bomb guard, upright, no metadata, WebP under 400 KB
 
 ## To do
@@ -27,7 +28,7 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [ ] S11 Google OAuth (needs OAuth client)
 - [ ] S15 rest: character counter and "draft kept on this phone" (needs the small client script, with S30)
 - [ ] S17 to S20 client compressor, storage accounting, `ImageStore`, image serving (S19 needs storage choice)
-- [ ] S21 to S23 archive, search, "a year ago today"
+- [ ] S22 to S23 search, "a year ago today", entry detail
 - [ ] S24 to S26 settings, export and deletion, retention job
 - [ ] S27 LLM question top-up (needs LLM key)
 - [ ] S28 to S30 web push, daily cron, PWA and offline queue

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% import "_entry.html" as e %}
+{% block title %}Archive · Cherish it{% endblock %}
+{% block header_end %}<a class="btn-text" href="/today">Today</a>{% endblock %}
+{% block main %}
+<h1 class="page-title">Archive</h1>
+{% for month in months %}
+<section class="month" aria-labelledby="m-{{ month.first_day.isoformat() }}">
+  <h2 class="label" id="m-{{ month.first_day.isoformat() }}">{{ month.first_day.strftime("%B %Y") }}</h2>
+  {% for entry in month.entries %}{{ e.card(entry) }}{% endfor %}
+</section>
+{% else %}
+<p class="notice">Nothing kept yet. Answer today's question and it lands here.</p>
+{% endfor %}
+<p class="footer-line">Answers leave 366 days after you write them.</p>
+{% endblock %}

@@ -2,6 +2,7 @@
 {% import "_mascot.html" as m %}
 {% block title %}Today · Cherish it{% endblock %}
 {% block header_end %}
+<a class="btn-text" href="/archive">Archive</a>
 <form method="post" action="/auth/logout">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
   <button class="btn-text" type="submit">Sign out</button>

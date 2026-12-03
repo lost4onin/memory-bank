@@ -1,0 +1,18 @@
+{% macro tone_label(tone) -%}
+{{ {"sincere": "Sincere", "funny": "Funny", "horror": "Unsettling"}[tone] }}
+{%- endmacro %}
+{% macro kept(days) -%}
+{% if days <= 0 %}Expires today{% elif days == 1 %}Expires tomorrow{% else %}Kept {{ days }} more days{% endif %}
+{%- endmacro %}
+{% macro card(entry) -%}
+<article class="entry{% if entry.skipped %} entry-skipped{% endif %}">
+  <p class="entry-meta"><span>{{ entry.day.strftime("%a %d %b") }}</span><span class="chip">{{ tone_label(entry.tone) }}</span></p>
+  <h3 class="entry-question">{{ entry.question }}</h3>
+  {% if entry.skipped %}
+  <p class="entry-note">Skipped</p>
+  {% else %}
+  <p class="entry-preview">{{ entry.preview }}</p>
+  <p class="entry-note">{{ kept(entry.expires_in_days) }}</p>
+  {% endif %}
+</article>
+{%- endmacro %}
