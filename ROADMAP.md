@@ -23,6 +23,7 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [x] S22 archive search over the user's own decrypted text and questions
 - [x] S23 "a year ago today" card and entry detail; another user's entry is a plain 404
 - [x] S24 settings: tone dial as radio pills, gentle shortcut on Today, sign out, public privacy page
+- [x] S25 export (zip of JSON, rate limited, no-store) and account deletion in one transaction, typed confirmation
 - [x] S16 server-side photo pipeline: decode check, pixel bomb guard, upright, no metadata, WebP under 400 KB
 
 ## To do
@@ -33,7 +34,8 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [ ] S17 to S20 client compressor, storage accounting, `ImageStore`, image serving (S19 needs storage choice)
 - [ ] S23 rest: the photo on the entry page (with S20)
 - [ ] S24 rest: photo usage meter (with S18), reminders (with S28)
-- [ ] S25 to S26 export and deletion, retention job
+- [ ] S25 rest: photos in the export and the blob retry job (with S19)
+- [ ] S26 retention job
 - [ ] S27 LLM question top-up (needs LLM key)
 - [ ] S28 to S30 web push, daily cron, PWA and offline queue
 - [ ] S31 design pass, S31b Menu screen mascot, S31c dev gallery at 360px

@@ -1,16 +1,23 @@
 """Settings (tone dial, sign out) and the public privacy page."""
 
+from datetime import timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Form, Request
+from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 from starlette.responses import Response
 
+from memory_bank.account import delete_account, export_zip
 from memory_bank.answers import RETENTION
-from memory_bank.pages.deps import CurrentUser, templates
+from memory_bank.archive import Archive
+from memory_bank.auth.web import SessionCookie
+from memory_bank.pages.deps import CurrentUser, Db, Now, templates
 from memory_bank.questions.tones import ToneSetting
+from memory_bank.security.ratelimit import Limit, limit_by_address
 
 router = APIRouter()
+EXPORTS = Limit("export", max_hits=5, window=timedelta(hours=1))
+CONFIRM = "delete"
 
 
 @router.get("/settings")
@@ -19,7 +26,13 @@ def settings_page(request: Request, user: CurrentUser) -> Response:
     return templates.TemplateResponse(
         request,
         "settings.html",
-        {"tone": user.tone_setting, "tones": list(ToneSetting), "saved": saved},
+        {
+            "tone": user.tone_setting,
+            "tones": list(ToneSetting),
+            "saved": saved,
+            "confirm": CONFIRM,
+            "wrong_confirm": request.query_params.get("confirm") == "wrong",
+        },
     )
 
 
@@ -35,3 +48,29 @@ def save_tone(
 @router.get("/privacy")
 def privacy_page(request: Request) -> Response:
     return templates.TemplateResponse(request, "privacy.html", {"retention_days": RETENTION.days})
+
+
+@router.get("/settings/export", dependencies=[Depends(limit_by_address(EXPORTS))])
+def export(request: Request, user: CurrentUser, db: Db, now: Now) -> Response:
+    entries = Archive(db, user, now, request.app.state.cipher).entries()
+    return Response(
+        export_zip(user, entries, now),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="cherish-it-{now.date()}.zip"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.post("/settings/delete")
+def delete(
+    request: Request, user: CurrentUser, db: Db, confirm: Annotated[str, Form(max_length=20)]
+) -> Response:
+    if confirm.strip().casefold() != CONFIRM:
+        return RedirectResponse("/settings?confirm=wrong", status_code=303)
+    delete_account(db, user.id)
+    cookie: SessionCookie = request.app.state.session_cookie
+    response = RedirectResponse("/", status_code=303)
+    cookie.clear(response)
+    return response

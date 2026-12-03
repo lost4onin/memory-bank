@@ -67,3 +67,5 @@ body { margin: 0; padding: 12px; background: var(--page); color: var(--body); fo
 .settings-links { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; }
 .prose p { color: var(--body); }
 .prose strong { color: var(--ink); }
+.section { margin-top: 28px; }
+.danger { border: 3px dashed var(--ink); border-radius: 18px; padding: 16px; }

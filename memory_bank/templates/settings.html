@@ -19,6 +19,20 @@
   </fieldset>
   <button class="btn btn-secondary" type="submit">Save tone</button>
 </form>
+<section class="stack section">
+  <h2 class="label">Your data</h2>
+  <a class="btn btn-secondary" href="/settings/export">Export all my data</a>
+</section>
+<form method="post" action="/settings/delete" class="stack section danger">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+  <h2 class="label">Delete my account</h2>
+  <p>Everything goes at once: answers, settings, sessions. This cannot be undone.</p>
+  <label for="confirm">Type <strong>{{ confirm }}</strong> to confirm</label>
+  <input class="pill-input" id="confirm" name="confirm" autocomplete="off" required maxlength="20"
+    {% if wrong_confirm %}aria-describedby="confirm-error" aria-invalid="true"{% endif %}>
+  {% if wrong_confirm %}<p class="notice" id="confirm-error" role="alert">That did not match, so nothing was deleted.</p>{% endif %}
+  <button class="btn btn-secondary" type="submit">Delete my account</button>
+</form>
 <nav class="settings-links" aria-label="More">
   <a class="btn-text" href="/privacy">Privacy</a>
   <form method="post" action="/auth/logout">
