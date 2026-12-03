@@ -4,6 +4,8 @@ from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from memory_bank.auth import dev, web
+from memory_bank.auth.sessions import SessionStore
 from memory_bank.clock import SystemClock
 from memory_bank.db.engine import make_engine, make_session_factory
 from memory_bank.errors import install_error_handlers
@@ -38,7 +40,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     engine = make_engine(settings.database_url)
     sessions = make_session_factory(engine)
+    app.state.clock = clock
+    app.state.db_sessions = sessions
     app.state.address_guard = AddressGuard(SqlRateLimiter(sessions, clock), signing_key)
+    app.state.session_store = SessionStore(sessions, clock, signing_key)
+    app.state.session_cookie = web.SessionCookie(secure=settings.is_production)
+    app.include_router(web.router)
+    if not settings.is_production:
+        app.include_router(dev.router)
 
     @app.get("/readyz", include_in_schema=False)
     def readyz() -> dict[str, str]:

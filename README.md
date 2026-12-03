@@ -14,3 +14,6 @@ py -3.12 -m venv .venv
 .venv\Scripts\python tasks.py migrate   # SQLite locally, Postgres via DATABASE_URL
 .venv\Scripts\python tasks.py dev
 ```
+
+Until GitHub sign-in exists, development builds sign in with any lowercase name via
+`POST /dev/login` (never mounted in production).
