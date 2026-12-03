@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Privacy · Cherish it{% endblock %}
+{% block main %}
+<h1 class="page-title">Privacy</h1>
+<div class="prose">
+  <p><strong>What we keep:</strong> your answers, the question each one belongs to, your tone setting,
+  and the name your sign-in provider gives us. No passwords, and we never send you email.</p>
+  <p><strong>For how long:</strong> each answer is deleted {{ retention_days }} days after you write it.
+  Deleting your account removes everything at once.</p>
+  <p><strong>Encryption:</strong> answers are encrypted at rest with a key made just for your account.
+  This is not end-to-end encryption: the server decrypts your answers to show them to you,
+  so whoever runs the server could technically read them.</p>
+  <p><strong>Who sees what:</strong> in the app, only you, after signing in. No other account can
+  open your answers.</p>
+</div>
+{% endblock %}

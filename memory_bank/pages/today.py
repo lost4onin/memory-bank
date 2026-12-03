@@ -16,7 +16,9 @@ def today_page(request: Request, user: CurrentUser, db: Db, now: Now) -> Respons
     day = local_day(now, user.time_zone)
     joined = local_day(user.created_at, user.time_zone)
     return templates.TemplateResponse(
-        request, "today.html", {"today": today, "mascot": mascot(request, day, joined)}
+        request,
+        "today.html",
+        {"today": today, "tone": user.tone_setting, "mascot": mascot(request, day, joined)},
     )
 
 

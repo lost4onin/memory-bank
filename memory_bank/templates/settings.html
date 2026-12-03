@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Settings · Cherish it{% endblock %}
+{% block header_end %}<a class="btn-text" href="/today">Today</a>{% endblock %}
+{% block main %}
+<h1 class="page-title">Settings</h1>
+{% if saved %}<p class="notice" role="status">Saved.</p>{% endif %}
+<form method="post" action="/settings/tone" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+  <fieldset class="dial">
+    <legend class="label">Question tone</legend>
+    {% set labels = {"gentle": "Gentle", "mixed": "Mixed", "unsettling": "Unsettling"} %}
+    {% for option in tones %}
+    <label class="dial-option">
+      <input type="radio" name="tone" value="{{ option.value }}" {% if option == tone %}checked{% endif %}>
+      <span>{{ labels[option.value] }}</span>
+    </label>
+    {% endfor %}
+    <p class="quiet dial-help">Gentle keeps to sincere and funny questions. Unsettling brings more of the creepy ones.</p>
+  </fieldset>
+  <button class="btn btn-secondary" type="submit">Save tone</button>
+</form>
+<nav class="settings-links" aria-label="More">
+  <a class="btn-text" href="/privacy">Privacy</a>
+  <form method="post" action="/auth/logout">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+    <button class="btn-text" type="submit">Sign out</button>
+  </form>
+</nav>
+{% endblock %}

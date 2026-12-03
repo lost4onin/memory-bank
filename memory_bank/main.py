@@ -15,6 +15,7 @@ from memory_bank.db.engine import make_engine, make_session_factory
 from memory_bank.errors import install_error_handlers
 from memory_bank.logs import configure_logging, request_id_middleware
 from memory_bank.pages import answer, archive, landing, today
+from memory_bank.pages import settings as settings_pages
 from memory_bank.security.csrf import install_csrf
 from memory_bank.security.headers import security_headers
 from memory_bank.security.ratelimit import AddressGuard, SqlRateLimiter
@@ -59,6 +60,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(today.router)
     app.include_router(answer.router)
     app.include_router(archive.router)
+    app.include_router(settings_pages.router)
     app.mount(
         "/static", StaticFiles(directory=str(files("memory_bank").joinpath("static"))), "static"
     )
