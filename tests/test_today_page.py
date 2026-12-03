@@ -1,0 +1,82 @@
+from datetime import UTC, datetime
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine
+from sqlalchemy.orm import Session
+
+from memory_bank.db.models import Question, QuestionSource, QuestionStatus
+from memory_bank.main import create_app
+from memory_bank.questions.tones import Tone
+from memory_bank.settings import Settings
+from tests.web import browser, signed_in
+
+HTML = {"accept": "text/html"}
+
+
+@pytest.fixture
+def client(settings: Settings, engine: Engine, db: Session) -> TestClient:
+    db.add(
+        Question(
+            text="Is <b>this</b> bold?",
+            tone=Tone.HORROR,
+            source=QuestionSource.SEED,
+            status=QuestionStatus.ACTIVE,
+            created_at=datetime(2026, 1, 1, tzinfo=UTC),
+        )
+    )
+    db.commit()
+    return signed_in(create_app(settings))
+
+
+def test_strangers_are_sent_to_the_landing_page(settings: Settings, engine: Engine) -> None:
+    client = browser(create_app(settings))
+    response = client.get("/today", headers=HTML)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/"
+    assert client.get("/today").status_code == 401
+
+
+def test_the_landing_page_offers_dev_sign_in(settings: Settings, engine: Engine) -> None:
+    page = browser(create_app(settings)).get("/").text
+    assert 'action="/dev/login"' in page
+    assert "Cherish it" in page
+
+
+def test_signed_in_visitors_skip_the_landing_page(client: TestClient) -> None:
+    response = client.get("/")
+    assert response.status_code == 303
+    assert response.headers["location"] == "/today"
+
+
+def test_today_shows_the_question_as_text(client: TestClient) -> None:
+    page = client.get("/today").text
+    assert "Is &lt;b&gt;this&lt;/b&gt; bold?" in page
+    assert "Unsettling" in page
+    assert '<details class="sealed" >' in page
+
+
+def test_skip_then_the_page_says_so(client: TestClient) -> None:
+    response = client.post("/today/skip")
+    assert response.headers["location"] == "/today"
+    page = client.get("/today").text
+    assert "Skipped." in page
+    assert 'action="/today/skip"' not in page
+
+
+def test_report_then_the_page_says_so(client: TestClient) -> None:
+    client.post("/today/report")
+    page = client.get("/today").text
+    assert "Report sent." in page
+    assert 'action="/today/report"' not in page
+
+
+def test_an_empty_pool_is_explained(settings: Settings, engine: Engine) -> None:
+    page = signed_in(create_app(settings)).get("/today").text
+    assert "No question fits your tone setting today." in page
+
+
+def test_static_css_is_served(client: TestClient) -> None:
+    response = client.get("/static/app.css")
+    assert response.status_code == 200
+    assert "--ink" in response.text

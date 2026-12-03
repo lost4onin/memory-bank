@@ -14,14 +14,15 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [x] S9 security: headers and nonce CSP, signed double-submit CSRF, SQL-backed rate limiter
 - [x] S4 `Clock` port (system clock in the app, fake in tests), landed with the rate limiter
 - [x] Sessions (signed cookie, hashed row id, rotation, logout), dev-only login stub, route protection test
+- [x] S12 guard: `current_user`, browsers without a session go to the landing page, API callers get 401
+- [x] S13 Today page: sealed card, skip, report (a reported question never returns for that user); seed bank synced by `tasks.py migrate`
 - [x] S16 server-side photo pipeline: decode check, pixel bomb guard, upright, no metadata, WebP under 400 KB
 
 ## To do
 
 - [ ] S10 GitHub OAuth login (needs OAuth app); sessions, rotation and logout are done
 - [ ] S11 Google OAuth (needs OAuth client)
-- [ ] S12 page-friendly guard (redirect browsers to the landing page)
-- [ ] S13 to S15 Today page, text answers, answer page
+- [ ] S14 to S15 text answers, answer page
 - [ ] S17 to S20 client compressor, storage accounting, `ImageStore`, image serving (S19 needs storage choice)
 - [ ] S21 to S23 archive, search, "a year ago today"
 - [ ] S24 to S26 settings, export and deletion, retention job

@@ -23,8 +23,11 @@ class UserScopedRepository[M: Base]:
     def _select(self) -> Select[Any]:
         return select(self.model).where(self.model.user_id == self._user_id)
 
+    def _first(self, *criteria: Any) -> M | None:
+        return cast("M | None", self._session.scalar(self._select().where(*criteria)))
+
     def get(self, row_id: object) -> M | None:
-        return cast("M | None", self._session.scalar(self._select().where(self.model.id == row_id)))
+        return self._first(self.model.id == row_id)
 
     def delete(self, row_id: object) -> bool:
         result = self._session.execute(

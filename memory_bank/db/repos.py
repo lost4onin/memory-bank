@@ -1,0 +1,52 @@
+"""Repositories for user data. Each one is scoped to a single user by construction."""
+
+from collections.abc import Sequence
+from datetime import date, datetime
+
+from sqlalchemy import select
+
+from memory_bank.db.models import Answer, Assignment, Question, Report
+from memory_bank.db.scoped import UserScopedRepository
+from memory_bank.questions.picker import Seen
+
+
+class Assignments(UserScopedRepository[Assignment]):
+    model = Assignment
+
+    def on(self, day: date) -> Assignment | None:
+        return self._first(Assignment.assigned_on == day)
+
+    def history(self) -> Sequence[Seen]:
+        rows = self._session.execute(
+            select(Assignment.question_id, Question.tone, Assignment.assigned_on)
+            .join(Question, Question.id == Assignment.question_id)
+            .where(Assignment.user_id == self._user_id)
+        )
+        return [Seen(question_id=q, tone=t, assigned_on=d) for q, t, d in rows]
+
+    def add(self, question_id: int, day: date) -> Assignment:
+        row = Assignment(user_id=self._user_id, question_id=question_id, assigned_on=day)
+        self._session.add(row)
+        return row
+
+
+class Answers(UserScopedRepository[Answer]):
+    model = Answer
+
+    def for_assignment(self, assignment_id: int) -> Answer | None:
+        return self._first(Answer.assignment_id == assignment_id)
+
+
+class Reports(UserScopedRepository[Report]):
+    model = Report
+
+    def question_ids(self) -> set[int]:
+        return set(
+            self._session.scalars(select(Report.question_id).where(Report.user_id == self._user_id))
+        )
+
+    def add(self, question_id: int, now: datetime) -> None:
+        if question_id not in self.question_ids():
+            self._session.add(
+                Report(user_id=self._user_id, question_id=question_id, created_at=now)
+            )

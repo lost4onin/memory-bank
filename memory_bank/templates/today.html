@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Today · Cherish it{% endblock %}
+{% block header_end %}
+<form method="post" action="/auth/logout">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+  <button class="btn-text" type="submit">Sign out</button>
+</form>
+{% endblock %}
+{% block main %}
+{% if today is none %}
+<p class="notice">No question fits your tone setting today. Try again tomorrow.</p>
+{% else %}
+{% set tone_label = {"sincere": "Sincere", "funny": "Funny", "horror": "Unsettling"}[today.tone] %}
+<p class="date">{{ today.day.strftime("%A %d %B") }}</p>
+<details class="sealed" {% if today.skipped or today.answered or today.reported %}open{% endif %}>
+  <summary class="btn btn-secondary">Open today's question</summary>
+  <span class="chip">{{ tone_label }}</span>
+  <h1 class="question" id="question" tabindex="-1">{{ today.text }}</h1>
+  {% if today.answered %}
+  <p class="notice" role="status">Answered. It is in your archive.</p>
+  {% elif today.skipped %}
+  <p class="notice" role="status">Skipped. A new question arrives tomorrow.</p>
+  {% else %}
+  <div class="actions">
+    <form method="post" action="/today/skip">
+      <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+      <button class="btn btn-secondary" type="submit">Skip today</button>
+    </form>
+  </div>
+  {% endif %}
+  {% if today.reported %}
+  <p class="notice" role="status">Report sent. You will not see this question again.</p>
+  {% else %}
+  <form method="post" action="/today/report">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+    <button class="btn-text" type="submit">Report this question</button>
+  </form>
+  {% endif %}
+</details>
+{% endif %}
+{% endblock %}

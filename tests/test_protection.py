@@ -12,6 +12,7 @@ from tests.web import app_routes, browser
 PUBLIC = {
     ("GET", "/healthz"),
     ("GET", "/readyz"),
+    ("GET", "/"),
     ("POST", "/dev/login"),
 }
 

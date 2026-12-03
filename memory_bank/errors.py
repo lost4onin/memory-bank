@@ -6,7 +6,7 @@ from enum import StrEnum
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException
 
 from memory_bank.logs import request_id_var
@@ -60,9 +60,11 @@ def error_response(
     return JSONResponse(body, status_code=status, headers=headers)
 
 
-async def _http_error(_: Request, exc: Exception) -> JSONResponse:
+async def _http_error(request: Request, exc: Exception) -> Response:
     if not isinstance(exc, HTTPException):
-        return await _unhandled(_, exc)
+        return await _unhandled(request, exc)
+    if exc.status_code == 401 and "text/html" in request.headers.get("accept", ""):
+        return RedirectResponse("/", status_code=303)
     kind = _STATUS_KIND.get(exc.status_code, ErrorKind.INTERNAL)
     return error_response(exc.status_code, kind, exc.headers)
 

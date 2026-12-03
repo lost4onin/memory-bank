@@ -1,6 +1,9 @@
 """Composition root: builds the FastAPI app."""
 
+from importlib.resources import files
+
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -10,6 +13,7 @@ from memory_bank.clock import SystemClock
 from memory_bank.db.engine import make_engine, make_session_factory
 from memory_bank.errors import install_error_handlers
 from memory_bank.logs import configure_logging, request_id_middleware
+from memory_bank.pages import landing, today
 from memory_bank.security.csrf import install_csrf
 from memory_bank.security.headers import security_headers
 from memory_bank.security.ratelimit import AddressGuard, SqlRateLimiter
@@ -45,9 +49,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.address_guard = AddressGuard(SqlRateLimiter(sessions, clock), signing_key)
     app.state.session_store = SessionStore(sessions, clock, signing_key)
     app.state.session_cookie = web.SessionCookie(secure=settings.is_production)
+    app.state.dev_login = not settings.is_production
     app.include_router(web.router)
-    if not settings.is_production:
+    if app.state.dev_login:
         app.include_router(dev.router)
+    app.include_router(landing.router)
+    app.include_router(today.router)
+    app.mount(
+        "/static", StaticFiles(directory=str(files("memory_bank").joinpath("static"))), "static"
+    )
 
     @app.get("/readyz", include_in_schema=False)
     def readyz() -> dict[str, str]:

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Cherish it{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}">
+</head>
+<body>
+  <div class="card">
+    <header class="top">
+      <a class="logo" href="/"><span class="logo-big">Cherish it</span><span class="logo-small">while you can</span></a>
+      {% block header_end %}{% endblock %}
+    </header>
+    <hr class="double-rule">
+    <main id="main">{% block main %}{% endblock %}</main>
+  </div>
+</body>
+</html>
