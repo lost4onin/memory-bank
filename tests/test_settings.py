@@ -23,6 +23,7 @@ def test_api_docs_exist_only_outside_production(environment: Environment, status
         environment=environment,
         database_url="postgresql://u:p@localhost/db",
         session_secret=SecretStr("x" * 32),
+        cron_secret=SecretStr("c" * 20),
         encryption_master_key=SecretStr(KEY),
     )
     assert TestClient(create_app(settings)).get("/openapi.json").status_code == status
@@ -71,6 +72,7 @@ def test_production_requires_a_master_key() -> None:
             environment="production",
             database_url="postgresql://u:p@localhost/db",
             session_secret=SecretStr("x" * 32),
+            cron_secret=SecretStr("c" * 20),
         )
 
 
@@ -78,3 +80,14 @@ def test_the_master_key_decodes_to_raw_bytes() -> None:
     settings = Settings(_env_file=None, encryption_master_key=SecretStr(KEY))  # type: ignore[call-arg]
     assert settings.master_key == bytes(32)
     assert KEY not in repr(settings)
+
+
+def test_production_requires_a_cron_secret() -> None:
+    with pytest.raises(ValidationError, match="CRON_SECRET"):
+        Settings(  # type: ignore[call-arg]
+            _env_file=None,
+            environment="production",
+            database_url="postgresql://u:p@localhost/db",
+            session_secret=SecretStr("x" * 32),
+            encryption_master_key=SecretStr(KEY),
+        )

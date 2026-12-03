@@ -17,3 +17,6 @@ py -3.12 -m venv .venv
 
 Until GitHub sign-in exists, development builds sign in with any lowercase name via
 `POST /dev/login` (never mounted in production).
+
+A daily Vercel cron (`vercel.json`, 07:00 UTC) calls `/cron/daily` with `CRON_SECRET` to delete
+expired answers and old rate-limit windows. Each step runs at most once a day.

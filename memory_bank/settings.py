@@ -30,6 +30,9 @@ class Settings(BaseSettings):
         )
     )
 
+    # Vercel sends it as a bearer token to the cron endpoint. Unset: the endpoint stays shut.
+    cron_secret: SecretStr | None = Field(default=None, min_length=16)
+
     @field_validator("encryption_master_key")
     @classmethod
     def _thirty_two_bytes(cls, value: SecretStr) -> SecretStr:
@@ -55,6 +58,8 @@ class Settings(BaseSettings):
             raise ValueError("DATABASE_URL must point at Postgres in production")
         if self.is_production and "session_secret" not in self.model_fields_set:
             raise ValueError("SESSION_SECRET is required in production")
+        if self.is_production and self.cron_secret is None:
+            raise ValueError("CRON_SECRET is required in production")
         if self.is_production and "encryption_master_key" not in self.model_fields_set:
             raise ValueError("ENCRYPTION_MASTER_KEY is required in production")
         return self

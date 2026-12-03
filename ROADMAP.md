@@ -24,6 +24,8 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [x] S23 "a year ago today" card and entry detail; another user's entry is a plain 404
 - [x] S24 settings: tone dial as radio pills, gentle shortcut on Today, sign out, public privacy page
 - [x] S25 export (zip of JSON, rate limited, no-store) and account deletion in one transaction, typed confirmation
+- [x] S26 retention: answers deleted at 366 days, old days and rate-limit windows swept
+- [x] S29 daily cron: `CRON_SECRET` bearer, per-step `job_runs` lock, failed steps retried, `vercel.json`
 - [x] S16 server-side photo pipeline: decode check, pixel bomb guard, upright, no metadata, WebP under 400 KB
 
 ## To do
@@ -35,9 +37,10 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [ ] S23 rest: the photo on the entry page (with S20)
 - [ ] S24 rest: photo usage meter (with S18), reminders (with S28)
 - [ ] S25 rest: photos in the export and the blob retry job (with S19)
-- [ ] S26 retention job
 - [ ] S27 LLM question top-up (needs LLM key)
-- [ ] S28 to S30 web push, daily cron, PWA and offline queue
+- [ ] S28 web push (adds a reminder step to the daily job)
+- [ ] S29 rest: storage usage warning step (with S18)
+- [ ] S30 PWA and offline queue
 - [ ] S31 design pass, S31b Menu screen mascot, S31c dev gallery at 360px
 - [ ] S32 docs, ADRs, deploy notes
 - [ ] SZ final review and fixes (S33)
