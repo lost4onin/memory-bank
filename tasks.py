@@ -10,7 +10,7 @@ TASKS: dict[str, list[list[str]]] = {
     "types": [[PY, "-m", "mypy"]],
     "test": [[PY, "-m", "pytest"]],
     "audit": [[PY, "-m", "pip_audit", "-r", "requirements.txt"]],
-    "migrate": [[PY, "-m", "alembic", "upgrade", "head"]],
+    "migrate": [[PY, "-m", "alembic", "upgrade", "head"], [PY, "-m", "memory_bank.questions.sync"]],
     "dev": [[PY, "-m", "uvicorn", "memory_bank.main:app", "--reload"]],
 }
 TASKS["check"] = TASKS["lint"] + TASKS["types"] + TASKS["test"]
