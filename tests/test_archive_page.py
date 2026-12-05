@@ -1,8 +1,10 @@
+import io
 import re
 from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
@@ -93,3 +95,43 @@ def test_someone_elses_entry_is_simply_not_there(
     assert response.status_code == 404
     assert "Biscuit" not in response.text
     assert client.get("/archive/not-a-uuid").status_code == 422
+
+
+def _save_photo(client: TestClient) -> None:
+    page = client.get("/answer").text
+    match = re.search(r'name="client_key" value="([0-9a-f-]{36})"', page)
+    assert match is not None
+    out = io.BytesIO()
+    Image.new("RGB", (1200, 900), "orange").save(out, "JPEG")
+    client.post(
+        "/answer",
+        data={"client_key": match.group(1)},
+        files={"photo": ("cat.jpg", out.getvalue(), "image/jpeg")},
+    )
+
+
+def test_a_photo_entry_shows_its_photo_to_its_owner(client: TestClient) -> None:
+    _save_photo(client)
+    assert "A photo" in client.get("/archive").text
+    answer_id = _answer_id(client)
+    assert f'src="/archive/{answer_id}/photo"' in client.get(f"/archive/{answer_id}").text
+    response = client.get(f"/archive/{answer_id}/photo")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/webp"
+    assert response.headers["cache-control"] == "private, max-age=86400"
+    assert Image.open(io.BytesIO(response.content)).size == (800, 600)
+
+
+def test_someone_elses_photo_is_not_there(
+    client: TestClient, settings: Settings, engine: Engine
+) -> None:
+    _save_photo(client)
+    answer_id = _answer_id(client)
+    response = signed_in(create_app(settings), "bob").get(f"/archive/{answer_id}/photo")
+    assert response.status_code == 404
+    assert response.headers["content-type"].startswith("application/json")
+
+
+def test_a_text_answer_has_no_photo(client: TestClient) -> None:
+    _save(client, "Biscuit")
+    assert client.get(f"/archive/{_answer_id(client)}/photo").status_code == 404

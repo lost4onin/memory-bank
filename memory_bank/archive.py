@@ -28,6 +28,7 @@ class Entry:
     answer_id: uuid.UUID | None
     text: str
     expires_in_days: int | None
+    has_photo: bool = False
 
     @property
     def skipped(self) -> bool:
@@ -90,6 +91,7 @@ class Archive:
                 expires_in_days=None
                 if answer is None
                 else (local_day(answer.expires_at, self._user.time_zone) - self._today).days,
+                has_photo=answer is not None and answer.image_ref is not None,
             )
             for assignment, question, answer in rows
         ]

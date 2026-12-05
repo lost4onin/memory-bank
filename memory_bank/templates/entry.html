@@ -5,6 +5,7 @@
 {% block main %}
 <p class="entry-meta"><span>{{ entry.day.strftime("%A %d %B %Y") }}</span><span class="chip">{{ e.tone_label(entry.tone) }}</span></p>
 <h1 class="question">{{ entry.question }}</h1>
-<p class="entry-full">{{ entry.text }}</p>
+{% if entry.has_photo %}<img class="entry-photo" src="/archive/{{ entry.answer_id }}/photo" alt="Your photo for this day">{% endif %}
+{% if entry.text %}<p class="entry-full">{{ entry.text }}</p>{% endif %}
 <p class="footer-line">{{ e.kept(entry.expires_in_days) }}, then deleted.</p>
 {% endblock %}

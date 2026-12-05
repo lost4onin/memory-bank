@@ -7,7 +7,8 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from starlette.responses import Response
 
 from memory_bank.archive import Archive
-from memory_bank.pages.deps import CurrentUser, Db, Now, templates
+from memory_bank.db.repos import Answers
+from memory_bank.pages.deps import CurrentUser, Db, Now, PhotoDesk, templates
 
 router = APIRouter()
 
@@ -33,3 +34,17 @@ def entry_page(
     if entry is None:
         raise HTTPException(404)
     return templates.TemplateResponse(request, "entry.html", {"entry": entry})
+
+
+@router.get("/archive/{answer_id}/photo")
+def entry_photo(
+    answer_id: uuid.UUID, user: CurrentUser, db: Db, now: Now, photos: PhotoDesk
+) -> Response:
+    """Only ever through this signed-in route, never a public URL, and never in a shared cache."""
+    ref = Answers(db, user.id).photo_ref(answer_id, now)
+    data = None if ref is None else photos.open(user.id, ref)
+    if data is None:
+        raise HTTPException(404)
+    return Response(
+        data, media_type="image/webp", headers={"Cache-Control": "private, max-age=86400"}
+    )

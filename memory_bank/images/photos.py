@@ -7,7 +7,7 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
-from memory_bank.crypto import EnvelopeCipher
+from memory_bank.crypto import CryptoError, EnvelopeCipher
 from memory_bank.images.pipeline import Processed, Rejection, process_photo
 from memory_bank.images.storage import Refusal, StoragePlan, UsageLedger
 from memory_bank.images.store import ImageStore
@@ -39,3 +39,11 @@ class Photos:
         ref = self._store.put(user_id, photo.data, now)
         self._ledger.charge(user_id, len(photo.data), now)
         return ref
+
+    def open(self, user_id: uuid.UUID, ref: str) -> bytes | None:
+        """The owner's photo as WebP bytes, or None if it is missing or will not decrypt."""
+        sealed = self._store.get(user_id, ref)
+        if sealed is None:
+            return None
+        plain = self._cipher.decrypt(user_id, sealed)
+        return None if isinstance(plain, CryptoError) else plain

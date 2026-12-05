@@ -11,7 +11,7 @@
   {% if entry.skipped %}
   <p class="entry-note">Skipped</p>
   {% else %}
-  <p class="entry-preview">{{ entry.preview }}</p>
+  <p class="entry-preview">{% if entry.text %}{{ entry.preview }}{% elif entry.has_photo %}A photo{% endif %}</p>
   <p class="entry-note">{{ kept(entry.expires_in_days) }}</p>
   {% endif %}
 </article>

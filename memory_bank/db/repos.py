@@ -40,6 +40,11 @@ class Answers(UserScopedRepository[Answer]):
     def by_client_key(self, client_key: uuid.UUID) -> Answer | None:
         return self._first(Answer.client_key == client_key)
 
+    def photo_ref(self, answer_id: uuid.UUID, now: datetime) -> str | None:
+        """The photo of an answer this user still keeps."""
+        answer = self._first(Answer.id == answer_id, Answer.expires_at > now)
+        return None if answer is None else answer.image_ref
+
 
 class Reports(UserScopedRepository[Report]):
     model = Report
