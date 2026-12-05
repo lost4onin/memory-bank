@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
@@ -62,6 +63,41 @@ def test_export_is_a_private_zip_of_readable_json(client: TestClient) -> None:
     assert answers[0]["answer"] == "Biscuit ✨"
     assert answers[0]["question"] == "What was your cat called?"
     assert account["display_name"] == "ada"
+    assert answers[0]["photo"] is None
+
+
+def test_photos_travel_in_the_export_as_plain_webp(
+    settings: Settings, engine: Engine, db: Session
+) -> None:
+    db.add(
+        Question(
+            text="Show me your window.",
+            tone=Tone.SINCERE,
+            source=QuestionSource.SEED,
+            status=QuestionStatus.ACTIVE,
+            created_at=datetime(2026, 1, 1, tzinfo=UTC),
+        )
+    )
+    db.commit()
+    client = signed_in(create_app(settings), "cy")
+    page = client.get("/answer").text
+    match = re.search(r'name="client_key" value="([0-9a-f-]{36})"', page)
+    assert match is not None
+    raw = io.BytesIO()
+    Image.new("RGB", (640, 480), "navy").save(raw, "JPEG")
+    client.post(
+        "/answer",
+        data={"client_key": match.group(1)},
+        files={"photo": ("w.jpg", raw.getvalue(), "image/jpeg")},
+    )
+    with zipfile.ZipFile(io.BytesIO(client.get("/settings/export").content)) as archive:
+        answers = json.loads(archive.read("answers.json"))
+        name = answers[0]["photo"]
+        assert name.startswith("photos/")
+        assert name.endswith(".webp")
+        photo = Image.open(io.BytesIO(archive.read(name)))
+    assert photo.format == "WEBP"
+    assert photo.size == (640, 480)
 
 
 def test_a_wrong_confirmation_deletes_nothing(client: TestClient, db: Session) -> None:

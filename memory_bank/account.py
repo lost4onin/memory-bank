@@ -4,7 +4,7 @@ import io
 import json
 import uuid
 import zipfile
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 
 from sqlalchemy import delete
@@ -14,8 +14,15 @@ from memory_bank.archive import Entry
 from memory_bank.db.models import User
 
 
-def export_zip(user: User, entries: Sequence[Entry], now: datetime) -> bytes:
-    """A zip with `answers.json` and `account.json`. Photos join it once they exist."""
+def export_zip(
+    user: User, entries: Sequence[Entry], photos: Mapping[uuid.UUID, bytes], now: datetime
+) -> bytes:
+    """A zip with `answers.json`, `account.json` and `photos/<date>.webp` for each photo."""
+
+    def photo_name(entry: Entry) -> str | None:
+        found = entry.answer_id is not None and entry.answer_id in photos
+        return f"photos/{entry.day.isoformat()}.webp" if found else None
+
     answers = [
         {
             "date": e.day.isoformat(),
@@ -23,6 +30,7 @@ def export_zip(user: User, entries: Sequence[Entry], now: datetime) -> bytes:
             "question": e.question,
             "skipped": e.skipped,
             "answer": e.text,
+            "photo": photo_name(e),
             "expires_in_days": e.expires_in_days,
         }
         for e in entries
@@ -38,6 +46,10 @@ def export_zip(user: User, entries: Sequence[Entry], now: datetime) -> bytes:
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("answers.json", json.dumps(answers, ensure_ascii=False, indent=2))
         archive.writestr("account.json", json.dumps(account, ensure_ascii=False, indent=2))
+        for entry in entries:
+            name = photo_name(entry)
+            if name is not None and entry.answer_id is not None:
+                archive.writestr(name, photos[entry.answer_id], zipfile.ZIP_STORED)
     return buffer.getvalue()
 
 
