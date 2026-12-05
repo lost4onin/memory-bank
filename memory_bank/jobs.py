@@ -54,11 +54,27 @@ def purge_rate_limits(db: Session, now: datetime) -> str:
     return f"windows={getattr(result, 'rowcount', 0)}"
 
 
+def report_storage(plan: StoragePlan) -> Step:
+    """A warning in the logs, with the numbers, once photo uploads have paused."""
+
+    def step(db: Session, now: datetime) -> str:
+        usage = UsageLedger(db, plan).overall()
+        if usage.bytes >= plan.pause_at:
+            log.warning(
+                "photo uploads paused",
+                extra={"bytes": usage.bytes, "pause_at": plan.pause_at, "photos": usage.count},
+            )
+        return f"bytes={usage.bytes} pause_at={plan.pause_at} photos={usage.count}"
+
+    return step
+
+
 def daily_steps(image_store: Callable[[Session], ImageStore], plan: StoragePlan) -> dict[str, Step]:
     return {
         "purge_photos": purge_expired_photos(image_store, plan),
         "purge_answers": purge_expired_answers,
         "purge_rate_limits": purge_rate_limits,
+        "report_storage": report_storage(plan),
     }
 
 

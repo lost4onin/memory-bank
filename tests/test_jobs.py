@@ -165,3 +165,17 @@ def test_expired_photos_leave_and_free_their_space(engine: Engine, db: Session, 
     assert 0 < after.bytes < before.bytes
     assert _count(db, StoredImage) == 1
     assert _count(db, Answer) == 1
+
+
+def test_the_storage_report_warns_once_uploads_have_paused(
+    engine: Engine, db: Session, ada: User, caplog: pytest.LogCaptureFixture
+) -> None:
+    db.commit()
+    report = {"report_storage": STEPS["report_storage"]}
+    quiet = run_daily(make_session_factory(engine), NOW, report)
+    assert quiet[0].detail == f"bytes=0 pause_at={DATABASE.pause_at} photos=0"
+    assert "photo uploads paused" not in caplog.text
+    UsageLedger(db, DATABASE).charge(ada.id, DATABASE.pause_at, NOW)
+    db.commit()
+    run_daily(make_session_factory(engine), NOW + timedelta(days=1), report)
+    assert "photo uploads paused" in caplog.text
