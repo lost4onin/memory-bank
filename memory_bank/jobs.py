@@ -7,15 +7,38 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from memory_bank.answers import RETENTION
 from memory_bank.db.models import Answer, Assignment, JobRun, RateLimit
+from memory_bank.images.storage import StoragePlan, UsageLedger
+from memory_bank.images.store import ImageStore
 
 log = logging.getLogger(__name__)
 
 Step = Callable[[Session, datetime], str]
+
+
+def purge_expired_photos(image_store: Callable[[Session], ImageStore], plan: StoragePlan) -> Step:
+    """Photos of expired answers leave first, and their bytes go back to the owner's quota."""
+
+    def step(db: Session, now: datetime) -> str:
+        store, ledger = image_store(db), UsageLedger(db, plan)
+        expired = db.execute(
+            select(Answer.id, Answer.user_id, Answer.image_ref).where(
+                Answer.expires_at <= now, Answer.image_ref.is_not(None)
+            )
+        ).all()
+        for answer_id, user_id, ref in expired:
+            sealed = None if ref is None else store.get(user_id, ref)
+            if ref is not None and sealed is not None:
+                store.delete(user_id, ref)
+                ledger.release(user_id, len(sealed), now)
+            db.execute(update(Answer).where(Answer.id == answer_id).values(image_ref=None))
+        return f"photos={len(expired)}"
+
+    return step
 
 
 def purge_expired_answers(db: Session, now: datetime) -> str:
@@ -31,10 +54,12 @@ def purge_rate_limits(db: Session, now: datetime) -> str:
     return f"windows={getattr(result, 'rowcount', 0)}"
 
 
-STEPS: dict[str, Step] = {
-    "purge_answers": purge_expired_answers,
-    "purge_rate_limits": purge_rate_limits,
-}
+def daily_steps(image_store: Callable[[Session], ImageStore], plan: StoragePlan) -> dict[str, Step]:
+    return {
+        "purge_photos": purge_expired_photos(image_store, plan),
+        "purge_answers": purge_expired_answers,
+        "purge_rate_limits": purge_rate_limits,
+    }
 
 
 @dataclass(frozen=True)
@@ -45,7 +70,7 @@ class StepResult:
 
 
 def run_daily(
-    sessions: sessionmaker[Session], now: datetime, steps: dict[str, Step] = STEPS
+    sessions: sessionmaker[Session], now: datetime, steps: dict[str, Step]
 ) -> list[StepResult]:
     results = []
     for name, step in steps.items():

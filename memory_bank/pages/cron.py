@@ -5,7 +5,7 @@ from dataclasses import asdict
 
 from fastapi import APIRouter, HTTPException, Request
 
-from memory_bank.jobs import run_daily
+from memory_bank.jobs import daily_steps, run_daily
 
 router = APIRouter()
 
@@ -17,4 +17,5 @@ def daily(request: Request) -> dict[str, list[dict[str, str]]]:
     if secret is None or not hmac.compare_digest(sent, b"Bearer " + secret):
         raise HTTPException(401)
     state = request.app.state
-    return {"steps": [asdict(r) for r in run_daily(state.db_sessions, state.clock.now())]}
+    steps = daily_steps(state.image_store, state.storage_plan)
+    return {"steps": [asdict(r) for r in run_daily(state.db_sessions, state.clock.now(), steps)]}

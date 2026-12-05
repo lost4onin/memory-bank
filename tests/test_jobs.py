@@ -1,8 +1,10 @@
+import io
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 from pydantic import SecretStr
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
@@ -19,9 +21,12 @@ from memory_bank.db.models import (
     QuestionSource,
     QuestionStatus,
     RateLimit,
+    StoredImage,
     User,
 )
-from memory_bank.jobs import STEPS, run_daily
+from memory_bank.images.storage import DATABASE, UsageLedger
+from memory_bank.images.store import DatabaseImageStore
+from memory_bank.jobs import daily_steps, run_daily
 from memory_bank.main import create_app
 from memory_bank.questions.tones import Tone
 from memory_bank.settings import Settings
@@ -30,6 +35,7 @@ from tests.fakes import photos_for
 
 NOW = datetime(2026, 12, 3, 7, 0, tzinfo=UTC)
 CIPHER = EnvelopeCipher({1: bytes(range(32))}, current_key_id=1)
+STEPS = daily_steps(DatabaseImageStore, DATABASE)
 
 
 def _count(db: Session, model: type[Base]) -> int:
@@ -71,7 +77,7 @@ def test_answers_leave_exactly_at_366_days(engine: Engine, db: Session, ada: Use
     _answer(db, ada, NOW - timedelta(days=366))
     _answer(db, ada, NOW - timedelta(days=365))
     db.commit()
-    run_daily(make_session_factory(engine), NOW)
+    run_daily(make_session_factory(engine), NOW, STEPS)
     assert _count(db, Answer) == 1
 
 
@@ -79,7 +85,7 @@ def test_old_days_go_too_but_recent_skips_stay(engine: Engine, db: Session, ada:
     TodayService(db, ada, NOW - timedelta(days=368)).skip()
     TodayService(db, ada, NOW - timedelta(days=2)).skip()
     db.commit()
-    run_daily(make_session_factory(engine), NOW)
+    run_daily(make_session_factory(engine), NOW, STEPS)
     assert list(db.scalars(select(Assignment.assigned_on))) == [date(2026, 12, 1)]
 
 
@@ -87,14 +93,14 @@ def test_stale_rate_limit_windows_are_swept(engine: Engine, db: Session) -> None
     db.add(RateLimit(key="old", window_start=NOW - timedelta(days=2), count=3))
     db.add(RateLimit(key="new", window_start=NOW - timedelta(minutes=5), count=3))
     db.commit()
-    run_daily(make_session_factory(engine), NOW)
+    run_daily(make_session_factory(engine), NOW, STEPS)
     assert list(db.scalars(select(RateLimit.key))) == ["new"]
 
 
 def test_a_second_trigger_the_same_day_does_nothing_twice(engine: Engine, db: Session) -> None:
     sessions = make_session_factory(engine)
-    first = run_daily(sessions, NOW)
-    again = run_daily(sessions, NOW + timedelta(hours=1))
+    first = run_daily(sessions, NOW, STEPS)
+    again = run_daily(sessions, NOW + timedelta(hours=1), STEPS)
     assert {r.status for r in first} == {"done"}
     assert {r.status for r in again} == {"skipped"}
     assert _count(db, JobRun) == len(STEPS)
@@ -136,3 +142,26 @@ def test_without_a_secret_the_endpoint_stays_shut(settings: Settings, engine: En
         "/cron/daily", headers={"authorization": "Bearer None"}
     )
     assert response.status_code == 401
+
+
+def _photo_answer(db: Session, user: User, at: datetime) -> None:
+    out = io.BytesIO()
+    Image.new("RGB", (300, 200), "plum").save(out, "PNG")
+    service = AnswerService(db, user, at, CIPHER, photos_for(db, CIPHER))
+    assert isinstance(service.save("", uuid.uuid4(), out.getvalue()), Saved)
+
+
+def test_expired_photos_leave_and_free_their_space(engine: Engine, db: Session, ada: User) -> None:
+    _photo_answer(db, ada, NOW - timedelta(days=366))
+    _photo_answer(db, ada, NOW - timedelta(days=365))
+    db.commit()
+    before = UsageLedger(db, DATABASE).of_user(ada.id)
+    assert before.count == 2
+    results = run_daily(make_session_factory(engine), NOW, STEPS)
+    assert results[0].detail == "photos=1"
+    db.expire_all()
+    after = UsageLedger(db, DATABASE).of_user(ada.id)
+    assert after.count == 1
+    assert 0 < after.bytes < before.bytes
+    assert _count(db, StoredImage) == 1
+    assert _count(db, Answer) == 1
