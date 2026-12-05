@@ -149,6 +149,17 @@ class Answer(Base):
     expires_at: Mapped[datetime] = mapped_column(UtcDateTime, index=True)
 
 
+class StoredImage(Base):
+    """A photo, already re-encoded and encrypted, for the database-backed image store."""
+
+    __tablename__ = "images"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    user_id: Mapped[uuid.UUID] = _owner()
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = _ts()
+
+
 class PushSubscription(Base):
     __tablename__ = "push_subscriptions"
 
