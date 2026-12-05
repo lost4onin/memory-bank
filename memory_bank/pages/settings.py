@@ -11,6 +11,7 @@ from memory_bank.account import delete_account, export_zip
 from memory_bank.answers import RETENTION
 from memory_bank.archive import Archive
 from memory_bank.auth.web import SessionCookie
+from memory_bank.images.storage import MB, StoragePlan, UsageLedger
 from memory_bank.pages.deps import CurrentUser, Db, Now, templates
 from memory_bank.questions.tones import ToneSetting
 from memory_bank.security.ratelimit import Limit, limit_by_address
@@ -21,8 +22,10 @@ CONFIRM = "delete"
 
 
 @router.get("/settings")
-def settings_page(request: Request, user: CurrentUser) -> Response:
+def settings_page(request: Request, user: CurrentUser, db: Db) -> Response:
     saved = request.query_params.get("saved") == "1"
+    plan: StoragePlan = request.app.state.storage_plan
+    ledger = UsageLedger(db, plan)
     return templates.TemplateResponse(
         request,
         "settings.html",
@@ -32,6 +35,9 @@ def settings_page(request: Request, user: CurrentUser) -> Response:
             "saved": saved,
             "confirm": CONFIRM,
             "wrong_confirm": request.query_params.get("confirm") == "wrong",
+            "photo_mb": ledger.of_user(user.id).bytes / MB,
+            "quota_mb": plan.user_quota // MB,
+            "uploads_paused": ledger.paused(),
         },
     )
 

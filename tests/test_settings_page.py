@@ -46,3 +46,9 @@ def test_the_privacy_page_is_public_and_honest(settings: Settings, engine: Engin
     page = browser(create_app(settings)).get("/privacy").text
     assert "not end-to-end" in page
     assert "366 days" in page
+
+
+def test_the_photo_meter_starts_empty(settings: Settings, engine: Engine) -> None:
+    page = signed_in(create_app(settings)).get("/settings").text
+    assert "Photos: 0.0 MB of 8 MB" in page
+    assert "paused" not in page

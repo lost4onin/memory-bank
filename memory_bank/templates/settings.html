@@ -20,6 +20,8 @@
 </form>
 <section class="stack section">
   <h2 class="label">Your data</h2>
+  <p>Photos: {{ "%.1f"|format(photo_mb) }} MB of {{ quota_mb }} MB</p>
+  {% if uploads_paused %}<p class="notice">Photo uploads are paused for everyone while storage is nearly full. Text answers still work.</p>{% endif %}
   <a class="btn btn-secondary" href="/settings/export">Export all my data</a>
 </section>
 <form method="post" action="/settings/delete" class="stack section danger">
