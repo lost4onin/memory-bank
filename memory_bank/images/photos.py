@@ -1,0 +1,41 @@
+"""A photo's way in: re-encoded, sealed with its owner's key, checked against the storage
+budget, then handed to the image store and charged to the ledger."""
+
+import uuid
+from dataclasses import dataclass
+from datetime import datetime
+
+from sqlalchemy.orm import Session
+
+from memory_bank.crypto import EnvelopeCipher
+from memory_bank.images.pipeline import Processed, Rejection, process_photo
+from memory_bank.images.storage import Refusal, StoragePlan, UsageLedger
+from memory_bank.images.store import ImageStore
+
+
+@dataclass(frozen=True)
+class Sealed:
+    data: bytes
+
+
+class Photos:
+    def __init__(
+        self, db: Session, store: ImageStore, plan: StoragePlan, cipher: EnvelopeCipher
+    ) -> None:
+        self._store = store
+        self._plan = plan
+        self._cipher = cipher
+        self._ledger = UsageLedger(db, plan)
+
+    def seal(self, user_id: uuid.UUID, raw: bytes) -> Sealed | Rejection | Refusal:
+        processed = process_photo(raw, self._plan.photo)
+        if not isinstance(processed, Processed):
+            return processed
+        sealed = self._cipher.encrypt(user_id, processed.data)
+        refusal = self._ledger.admit(user_id, len(sealed))
+        return refusal if refusal is not None else Sealed(sealed)
+
+    def keep(self, user_id: uuid.UUID, photo: Sealed, now: datetime) -> str:
+        ref = self._store.put(user_id, photo.data, now)
+        self._ledger.charge(user_id, len(photo.data), now)
+        return ref

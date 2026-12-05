@@ -14,6 +14,7 @@ from memory_bank.crypto import EnvelopeCipher
 from memory_bank.db.engine import make_engine, make_session_factory
 from memory_bank.errors import install_error_handlers
 from memory_bank.images.storage import DATABASE
+from memory_bank.images.store import DatabaseImageStore
 from memory_bank.logs import configure_logging, request_id_middleware
 from memory_bank.pages import answer, archive, cron, landing, today
 from memory_bank.pages import settings as settings_pages
@@ -53,6 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.session_store = SessionStore(sessions, clock, signing_key)
     app.state.session_cookie = web.SessionCookie(secure=settings.is_production)
     app.state.storage_plan = DATABASE
+    app.state.image_store = DatabaseImageStore
     app.state.cipher = EnvelopeCipher({1: settings.master_key}, current_key_id=1)
     app.state.cron_secret = (
         settings.cron_secret.get_secret_value().encode() if settings.cron_secret else None

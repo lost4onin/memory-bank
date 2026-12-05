@@ -1,28 +1,52 @@
-"""The answer page: a textarea and a save that is safe to press twice."""
+"""The answer page: words, a photo or both, and a save that is safe to press twice."""
 
 import uuid
 from datetime import timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import RedirectResponse
+from sqlalchemy.orm import Session
 from starlette.responses import Response
 
-from memory_bank.answers import MAX_TEXT, AnswerService, SaveError
-from memory_bank.pages.deps import CurrentUser, Db, Now, templates
+from memory_bank.answers import MAX_TEXT, AnswerService, Saved, SaveError
+from memory_bank.db.models import User
+from memory_bank.images.pipeline import MAX_INPUT_BYTES, Rejection
+from memory_bank.images.storage import MB, Refusal, StoragePlan, UsageLedger
+from memory_bank.pages.deps import CurrentUser, Db, Now, PhotoDesk, templates
 from memory_bank.security.ratelimit import Limit, limit_by_address
 from memory_bank.today import TodayService
 
 router = APIRouter()
 
-_MESSAGES = {
-    SaveError.EMPTY: "Write something first, even one word.",
-    SaveError.TOO_LONG: f"That is longer than {MAX_TEXT} characters.",
-}
 SAVES = Limit("answer", max_hits=20, window=timedelta(hours=1))
+_MESSAGES: dict[str, str] = {
+    SaveError.EMPTY: "Write something or add a photo first.",
+    SaveError.TOO_LONG: f"That is longer than {MAX_TEXT} characters.",
+    Refusal.PAUSED: "Photo uploads are paused for everyone while storage is nearly full. "
+    "Text answers still work.",
+    **{r: r.value for r in Rejection},
+}
 
 
-def _form(request: Request, today: object, text: str, error: str, status: int) -> Response:
+def _photo_block(request: Request, db: Session, user: User) -> str:
+    """Why the photo picker is off, or an empty string when it is on."""
+    plan: StoragePlan = request.app.state.storage_plan
+    ledger = UsageLedger(db, plan)
+    if ledger.paused():
+        return _MESSAGES[Refusal.PAUSED]
+    if ledger.of_user(user.id).bytes >= plan.user_quota:
+        return _quota_message(plan)
+    return ""
+
+
+def _quota_message(plan: StoragePlan) -> str:
+    return f"Your {plan.user_quota // MB} MB of photo space is full. Text answers still work."
+
+
+def _form(
+    request: Request, db: Session, user: User, today: object, text: str, error: str, status: int
+) -> Response:
     return templates.TemplateResponse(
         request,
         "answer.html",
@@ -32,6 +56,8 @@ def _form(request: Request, today: object, text: str, error: str, status: int) -
             "error": error,
             "client_key": uuid.uuid4(),
             "max_text": MAX_TEXT,
+            "photo_block": _photo_block(request, db, user),
+            "max_photo_mb": MAX_INPUT_BYTES // MB,
         },
         status_code=status,
     )
@@ -42,7 +68,7 @@ def answer_page(request: Request, user: CurrentUser, db: Db, now: Now) -> Respon
     today = TodayService(db, user, now).get()
     if today is None or today.answered or today.skipped:
         return RedirectResponse("/today", status_code=303)
-    return _form(request, today, "", "", 200)
+    return _form(request, db, user, today, "", "", 200)
 
 
 @router.post("/answer", dependencies=[Depends(limit_by_address(SAVES))])
@@ -51,11 +77,19 @@ def save_answer(
     user: CurrentUser,
     db: Db,
     now: Now,
-    text: Annotated[str, Form(max_length=MAX_TEXT * 2)],
+    photos: PhotoDesk,
     client_key: Annotated[uuid.UUID, Form()],
+    text: Annotated[str, Form(max_length=MAX_TEXT * 2)] = "",
+    photo: Annotated[UploadFile | None, File()] = None,
 ) -> Response:
-    result = AnswerService(db, user, now, request.app.state.cipher).save_text(text, client_key)
-    if result in _MESSAGES:
-        today = TodayService(db, user, now).get()
-        return _form(request, today, text, _MESSAGES[SaveError(result)], 400)
-    return RedirectResponse("/today", status_code=303)
+    raw = photo.file.read(MAX_INPUT_BYTES + 1) if photo is not None else b""
+    service = AnswerService(db, user, now, request.app.state.cipher, photos)
+    result = service.save(text, client_key, raw or None)
+    if isinstance(result, Saved) or result in (SaveError.ALREADY_DONE, SaveError.NO_QUESTION):
+        return RedirectResponse("/today", status_code=303)
+    if result is Refusal.OVER_QUOTA:
+        error = _quota_message(request.app.state.storage_plan)
+    else:
+        error = _MESSAGES[result]
+    today = TodayService(db, user, now).get()
+    return _form(request, db, user, today, text, error, 400)

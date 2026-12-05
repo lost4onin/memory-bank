@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from memory_bank.auth.web import UserId
 from memory_bank.db.models import User
+from memory_bank.images.photos import Photos
 from memory_bank.mascots import Mascot, load_cycle, mascot_for
 
 templates = Jinja2Templates(directory=str(files("memory_bank").joinpath("templates")))
@@ -49,3 +50,11 @@ def mascot(request: Request, today: date, joined: date | None) -> Mascot:
             if candidate.id == forced:
                 return candidate
     return mascot_for(today, joined, cycle)
+
+
+def photos(request: Request, db: Db) -> Photos:
+    state = request.app.state
+    return Photos(db, state.image_store(db), state.storage_plan, state.cipher)
+
+
+PhotoDesk = Annotated[Photos, Depends(photos)]

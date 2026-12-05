@@ -26,6 +26,7 @@ from memory_bank.main import create_app
 from memory_bank.questions.tones import Tone
 from memory_bank.settings import Settings
 from memory_bank.today import TodayService
+from tests.fakes import photos_for
 
 NOW = datetime(2026, 12, 3, 7, 0, tzinfo=UTC)
 CIPHER = EnvelopeCipher({1: bytes(range(32))}, current_key_id=1)
@@ -61,7 +62,9 @@ def ada(db: Session) -> User:
 
 
 def _answer(db: Session, user: User, at: datetime) -> None:
-    assert isinstance(AnswerService(db, user, at, CIPHER).save_text("x", uuid.uuid4()), Saved)
+    assert isinstance(
+        AnswerService(db, user, at, CIPHER, photos_for(db, CIPHER)).save("x", uuid.uuid4()), Saved
+    )
 
 
 def test_answers_leave_exactly_at_366_days(engine: Engine, db: Session, ada: User) -> None:

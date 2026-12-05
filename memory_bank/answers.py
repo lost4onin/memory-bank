@@ -1,5 +1,5 @@
-"""Saving today's answer: sealed with the owner's key, kept for 366 days, and safe to
-retry (the client's idempotency key finds an earlier save instead of making a new one)."""
+"""Saving today's answer (words, a photo or both): sealed with the owner's key, kept for
+366 days, and safe to retry (the client's idempotency key finds an earlier save)."""
 
 import uuid
 from dataclasses import dataclass
@@ -12,6 +12,9 @@ from sqlalchemy.orm import Session
 from memory_bank.crypto import EnvelopeCipher
 from memory_bank.db.models import Answer, AnswerKind, User
 from memory_bank.db.repos import Answers
+from memory_bank.images.photos import Photos
+from memory_bank.images.pipeline import Rejection
+from memory_bank.images.storage import Refusal
 from memory_bank.today import TodayService
 
 RETENTION = timedelta(days=366)
@@ -32,19 +35,24 @@ class Saved:
 
 
 class AnswerService:
-    def __init__(self, db: Session, user: User, now: datetime, cipher: EnvelopeCipher) -> None:
+    def __init__(
+        self, db: Session, user: User, now: datetime, cipher: EnvelopeCipher, photos: Photos
+    ) -> None:
         self._db = db
+        self._photos = photos
         self._user = user
         self._now = now
         self._cipher = cipher
         self._answers = Answers(db, user.id)
 
-    def save_text(self, text: str, client_key: uuid.UUID) -> Saved | SaveError:
+    def save(
+        self, text: str, client_key: uuid.UUID, photo: bytes | None = None
+    ) -> Saved | SaveError | Rejection | Refusal:
         earlier = self._answers.by_client_key(client_key)
         if earlier is not None:
             return Saved(earlier.id, earlier.expires_at)
         text = text.strip()
-        if not text:
+        if not text and not photo:
             return SaveError.EMPTY
         if len(text) > MAX_TEXT:
             return SaveError.TOO_LONG
@@ -53,20 +61,31 @@ class AnswerService:
             return SaveError.NO_QUESTION
         if today.answered or today.skipped:
             return SaveError.ALREADY_DONE
+        sealed = self._photos.seal(self._user.id, photo) if photo else None
+        if isinstance(sealed, Rejection | Refusal):
+            return sealed
         answer = Answer(
             id=uuid.uuid4(),
             user_id=self._user.id,
             question_id=today.question_id,
             assignment_id=today.assignment_id,
-            kind=AnswerKind.TEXT,
-            text_ciphertext=self._cipher.encrypt(self._user.id, text.encode()),
+            kind=_kind(bool(text), sealed is not None),
+            text_ciphertext=self._cipher.encrypt(self._user.id, text.encode()) if text else None,
             client_key=client_key,
             created_at=self._now,
             expires_at=self._now + RETENTION,
         )
         try:
             with self._db.begin_nested():
+                if sealed is not None:
+                    answer.image_ref = self._photos.keep(self._user.id, sealed, self._now)
                 self._db.add(answer)
-        except IntegrityError:  # a parallel save for the same day won
+        except IntegrityError:  # a parallel save for the same day won; the photo rolls back too
             return SaveError.ALREADY_DONE
         return Saved(answer.id, answer.expires_at)
+
+
+def _kind(has_text: bool, has_photo: bool) -> AnswerKind:
+    if has_text and has_photo:
+        return AnswerKind.BOTH
+    return AnswerKind.IMAGE if has_photo else AnswerKind.TEXT

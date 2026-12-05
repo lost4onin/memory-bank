@@ -5,12 +5,20 @@
 {% set tone_label = {"sincere": "Sincere", "funny": "Funny", "horror": "Unsettling"}[today.tone] %}
 <span class="chip">{{ tone_label }}</span>
 <h1 class="question">{{ today.text }}</h1>
-<form method="post" action="/answer" class="stack">
+<form method="post" action="/answer" class="stack" enctype="multipart/form-data">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
   <input type="hidden" name="client_key" value="{{ client_key }}">
   <label class="label" for="text">Your answer</label>
-  <textarea class="box-input" id="text" name="text" rows="8" maxlength="{{ max_text }}" required
+  <textarea class="box-input" id="text" name="text" rows="8" maxlength="{{ max_text }}"
     {% if error %}aria-describedby="error" aria-invalid="true"{% endif %}>{{ text }}</textarea>
+  <label class="label" for="photo">A photo, if you like</label>
+  {% if photo_block %}
+  <input class="file-input" id="photo" type="file" disabled aria-describedby="photo-help">
+  <p class="quiet" id="photo-help">{{ photo_block }}</p>
+  {% else %}
+  <input class="file-input" id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help">
+  <p class="quiet" id="photo-help">JPEG, PNG or WebP, up to {{ max_photo_mb }} MB. It is shrunk and its location data removed.</p>
+  {% endif %}
   {% if error %}<p class="notice" id="error" role="alert">{{ error }}</p>{% endif %}
   <button class="btn btn-primary" type="submit">Save to my archive</button>
   <p class="quiet">Kept for 366 days, then deleted.</p>

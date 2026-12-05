@@ -10,6 +10,7 @@ from memory_bank.crypto import CryptoError, EnvelopeCipher
 from memory_bank.db.models import Answer, Question, QuestionSource, QuestionStatus, User
 from memory_bank.questions.tones import Tone
 from memory_bank.today import TodayService
+from tests.fakes import photos_for
 
 NOW = datetime(2026, 12, 3, 9, 0, tzinfo=UTC)
 CIPHER = EnvelopeCipher({1: bytes(range(32))}, current_key_id=1)
@@ -39,7 +40,7 @@ def ada(db: Session) -> User:
 
 
 def _service(db: Session, user: User) -> AnswerService:
-    return AnswerService(db, user, NOW, CIPHER)
+    return AnswerService(db, user, NOW, CIPHER, photos_for(db, CIPHER))
 
 
 def _count(db: Session) -> int:
@@ -47,7 +48,7 @@ def _count(db: Session) -> int:
 
 
 def test_an_answer_is_sealed_for_its_owner_only(db: Session, ada: User) -> None:
-    saved = _service(db, ada).save_text("  Biscuit  ", uuid.uuid4())
+    saved = _service(db, ada).save("  Biscuit  ", uuid.uuid4())
     assert isinstance(saved, Saved)
     row = db.get_one(Answer, saved.answer_id)
     assert row.text_ciphertext is not None
@@ -57,7 +58,7 @@ def test_an_answer_is_sealed_for_its_owner_only(db: Session, ada: User) -> None:
 
 
 def test_an_answer_is_kept_for_366_days(db: Session, ada: User) -> None:
-    saved = _service(db, ada).save_text("Biscuit", uuid.uuid4())
+    saved = _service(db, ada).save("Biscuit", uuid.uuid4())
     assert isinstance(saved, Saved)
     assert saved.expires_at == NOW + timedelta(days=366)
     today = TodayService(db, ada, NOW).get()
@@ -67,8 +68,8 @@ def test_an_answer_is_kept_for_366_days(db: Session, ada: User) -> None:
 
 def test_a_retried_save_finds_the_first_one(db: Session, ada: User) -> None:
     key = uuid.uuid4()
-    first = _service(db, ada).save_text("Biscuit", key)
-    again = _service(db, ada).save_text("Biscuit, edited in a panic", key)
+    first = _service(db, ada).save("Biscuit", key)
+    again = _service(db, ada).save("Biscuit, edited in a panic", key)
     assert first == again
     assert _count(db) == 1
 
@@ -82,33 +83,33 @@ def test_a_retried_save_finds_the_first_one(db: Session, ada: User) -> None:
     ],
 )
 def test_bad_text_is_refused(db: Session, ada: User, text: str, error: SaveError) -> None:
-    assert _service(db, ada).save_text(text, uuid.uuid4()) is error
+    assert _service(db, ada).save(text, uuid.uuid4()) is error
     assert _count(db) == 0
 
 
 def test_the_cap_itself_is_fine(db: Session, ada: User) -> None:
-    assert isinstance(_service(db, ada).save_text("x" * MAX_TEXT, uuid.uuid4()), Saved)
+    assert isinstance(_service(db, ada).save("x" * MAX_TEXT, uuid.uuid4()), Saved)
 
 
 def test_one_answer_a_day(db: Session, ada: User) -> None:
-    _service(db, ada).save_text("Biscuit", uuid.uuid4())
-    assert _service(db, ada).save_text("Also Biscuit", uuid.uuid4()) is SaveError.ALREADY_DONE
+    _service(db, ada).save("Biscuit", uuid.uuid4())
+    assert _service(db, ada).save("Also Biscuit", uuid.uuid4()) is SaveError.ALREADY_DONE
     assert _count(db) == 1
 
 
 def test_a_skipped_day_takes_no_answer(db: Session, ada: User) -> None:
     TodayService(db, ada, NOW).skip()
-    assert _service(db, ada).save_text("Biscuit", uuid.uuid4()) is SaveError.ALREADY_DONE
+    assert _service(db, ada).save("Biscuit", uuid.uuid4()) is SaveError.ALREADY_DONE
 
 
 def test_no_question_means_no_answer(db: Session) -> None:
-    assert _service(db, _user(db, "eve")).save_text("hi", uuid.uuid4()) is SaveError.NO_QUESTION
+    assert _service(db, _user(db, "eve")).save("hi", uuid.uuid4()) is SaveError.NO_QUESTION
 
 
 def test_someone_elses_key_never_finds_their_answer(db: Session, ada: User) -> None:
     key = uuid.uuid4()
-    mine = _service(db, ada).save_text("Biscuit", key)
-    theirs = _service(db, _user(db, "bob")).save_text("Rex", key)
+    mine = _service(db, ada).save("Biscuit", key)
+    theirs = _service(db, _user(db, "bob")).save("Rex", key)
     assert isinstance(mine, Saved)
     assert isinstance(theirs, Saved)
     assert mine.answer_id != theirs.answer_id

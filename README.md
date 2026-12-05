@@ -23,3 +23,4 @@ expired answers and old rate-limit windows. Each step runs at most once a day.
 
 Photo storage budget (`memory_bank/images/storage.py`): 8 MB per user, and uploads pause for
 everyone at 80% of a 400 MB ceiling, 40% of Neon's free 1 GB. Settings shows each user's usage.
+An answer can carry one photo: re-encoded to WebP (800 px, 120 KB at most), encrypted, kept in Postgres.
