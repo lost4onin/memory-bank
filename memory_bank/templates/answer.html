@@ -9,8 +9,9 @@
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
   <input type="hidden" name="client_key" value="{{ client_key }}">
   <label class="label" for="text">Your answer</label>
-  <textarea class="box-input" id="text" name="text" rows="8" maxlength="{{ max_text }}"
+  <textarea class="box-input" id="text" name="text" rows="8" maxlength="{{ max_text }}" data-draft-key="{{ today.assignment_id }}"
     {% if error %}aria-describedby="error" aria-invalid="true"{% endif %}>{{ text }}</textarea>
+  <p class="quiet counter" id="text-count"></p>
   <label class="label" for="photo">A photo, if you like</label>
   {% if photo_block %}
   <input class="file-input" id="photo" type="file" disabled aria-describedby="photo-help">

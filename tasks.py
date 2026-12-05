@@ -9,7 +9,7 @@ TASKS: dict[str, list[list[str]]] = {
     "fix": [[PY, "-m", "ruff", "format", "."], [PY, "-m", "ruff", "check", "--fix", "."]],
     "types": [[PY, "-m", "mypy"]],
     "test": [[PY, "-m", "pytest"]],
-    "jstest": [["node", "--test", "tests/js/compress.test.mjs"]],
+    "jstest": [["node", "--test", "tests/js/compress.test.mjs", "tests/js/draft.test.mjs"]],
     "audit": [[PY, "-m", "pip_audit", "-r", "requirements.txt"]],
     "migrate": [[PY, "-m", "alembic", "upgrade", "head"], [PY, "-m", "memory_bank.questions.sync"]],
     "dev": [[PY, "-m", "uvicorn", "memory_bank.main:app", "--reload"]],

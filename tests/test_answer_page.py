@@ -162,5 +162,7 @@ def test_the_page_shrinks_photos_with_the_plan_limits(client: TestClient) -> Non
     assert f'data-long-edge="{DATABASE.photo.long_edge}"' in page
     assert f'data-target-bytes="{DATABASE.photo.target_bytes}"' in page
     assert 'aria-live="polite"' in page
+    assert 'data-draft-key="' in page
+    assert 'id="text-count"' in page
     module = client.get("/static/compress.mjs")
     assert module.headers["content-type"].startswith("text/javascript")

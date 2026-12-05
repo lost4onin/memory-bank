@@ -1,6 +1,7 @@
-// The answer page: shrink a chosen photo before it is sent, and say by how much.
-// Without this script (or where the browser cannot encode WebP) the photo goes as it is.
+// The answer page: keep a draft on this phone, count characters, and shrink a chosen photo
+// before it is sent. Without this script the form still works; the photo just goes as it is.
 import { compress, formatSize } from "./compress.mjs";
+import { counter, forget, forgetOthers, keep, restore } from "./draft.mjs";
 
 const input = document.getElementById("photo");
 const status = document.getElementById("photo-status");
@@ -45,4 +46,33 @@ async function shrink() {
 
 if (input && status && "createImageBitmap" in window && "DataTransfer" in window) {
   input.addEventListener("change", shrink);
+}
+
+function localStorageOrNull() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null; // private mode or storage switched off: no draft, nothing else changes
+  }
+}
+
+const box = document.getElementById("text");
+const count = document.getElementById("text-count");
+
+if (box && count) {
+  const storage = localStorageOrNull();
+  const key = box.dataset.draftKey;
+  if (storage) {
+    forgetOthers(storage, key);
+    box.value = restore(storage, key, box.value);
+  }
+  const update = () => {
+    const shown = counter(box.value.length, box.maxLength);
+    count.textContent = shown.text;
+    count.classList.toggle("near", shown.near);
+    if (storage) keep(storage, key, box.value);
+  };
+  box.addEventListener("input", update);
+  update();
+  if (storage) box.form.addEventListener("submit", () => forget(storage, key));
 }
