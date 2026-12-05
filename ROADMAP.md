@@ -32,6 +32,7 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [x] S18 storage ledger: per-user quota (8 MB), global ceiling (400 MB, 40% of Neon's 1 GB), uploads pause at 80%, Settings meter
 - [x] S19 `ImageStore` port, Postgres adapter (migration 3), contract tests; photo answers (text, photo or both)
 - [x] S20 photos served only to their owner, `Cache-Control: private`; entry page shows the photo
+- [x] S15 rest: character counter and the draft kept on this phone (`static/draft.mjs`)
 - [x] S17 client compressor (`static/compress.mjs`, Node tests) with the before and after size
 - [x] S25 rest: photos in the export; S26/S29 rest: expired photos purged and released, storage warning step
 
@@ -39,7 +40,6 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 
 - [ ] S10 GitHub OAuth login (needs OAuth app); sessions, rotation and logout are done
 - [ ] S11 Google OAuth (needs OAuth client)
-- [ ] S15 rest: character counter and "draft kept on this phone" (needs the small client script, with S30)
 - [ ] S19 rest: Vercel Blob private-store adapter (needs `BLOB_READ_WRITE_TOKEN`), then the blob retry job (S25)
 - [ ] S24 rest: reminders (with S28)
 - [ ] S27 LLM question top-up (needs LLM key)
@@ -52,6 +52,6 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 ## Next up
 
 S10 GitHub OAuth as soon as the OAuth app exists (then remove the dev sign-in). Until then:
-S15 rest (character counter, draft kept on this phone), S30 PWA and offline queue, S28 web push.
+S30 offline answer queue (the manifest waits for the home-screen icon decision), then S28 web push.
 The Vercel Blob adapter waits for a private Blob store token; photos live in Postgres until then.
 The streak pill waits for a decision on what counts as a streak.
