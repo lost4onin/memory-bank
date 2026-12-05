@@ -13,10 +13,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 MAX_INPUT_BYTES = 10 * 1024 * 1024
 MAX_INPUT_PIXELS = 50_000_000
 ACCEPTED_FORMATS = frozenset({"JPEG", "PNG", "WEBP"})
-LONG_EDGE = 1280
 FLOOR_EDGE = 640
-TARGET_BYTES = 250 * 1024
-CAP_BYTES = 400 * 1024
 QUALITY_STEPS = (80, 70, 60, 50)
 SCALE_STEP = 0.85
 
@@ -27,6 +24,19 @@ class Rejection(StrEnum):
     UNSUPPORTED = "That file is not a JPEG, PNG or WebP photo."
     CORRUPT = "That photo looks damaged. Try another."
     TOO_DETAILED = "This photo is too detailed, try another."
+
+
+@dataclass(frozen=True)
+class PhotoLimits:
+    """What a stored photo may be: the longest edge, the size to aim for, the size never to pass."""
+
+    long_edge: int
+    target_bytes: int
+    cap_bytes: int
+
+
+# The spec's limits for an object store; a database-backed store uses smaller ones.
+STANDARD = PhotoLimits(long_edge=1280, target_bytes=250 * 1024, cap_bytes=400 * 1024)
 
 
 @dataclass(frozen=True)
@@ -77,12 +87,13 @@ def _webp(image: Image.Image, quality: int) -> bytes:
     return out.getvalue()
 
 
-def process_photo(raw: bytes) -> Processed | Rejection:
+def process_photo(raw: bytes, limits: PhotoLimits) -> Processed | Rejection:
     decoded = _decode(raw)
     if isinstance(decoded, Rejection):
         return decoded
     clean = _upright_rgb(decoded)
-    edge = min(LONG_EDGE, max(clean.size))
+    edge = min(limits.long_edge, max(clean.size))
+    floor = min(FLOOR_EDGE, edge)
     best: Processed | None = None
     while True:
         frame = _fit(clean, edge)
@@ -90,11 +101,11 @@ def process_photo(raw: bytes) -> Processed | Rejection:
             data = _webp(frame, quality)
             if best is None or len(data) < len(best.data):
                 best = Processed(data, frame.width, frame.height)
-            if len(data) <= TARGET_BYTES:
+            if len(data) <= limits.target_bytes:
                 return best
-        if edge <= FLOOR_EDGE:
+        if edge <= floor:
             break
-        edge = max(FLOOR_EDGE, int(edge * SCALE_STEP))
-    if best is None or len(best.data) > CAP_BYTES:
+        edge = max(floor, int(edge * SCALE_STEP))
+    if best is None or len(best.data) > limits.cap_bytes:
         return Rejection.TOO_DETAILED
     return best

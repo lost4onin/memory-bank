@@ -5,7 +5,7 @@ import pytest
 from PIL import Image
 
 from memory_bank.images import pipeline
-from memory_bank.images.pipeline import Processed, Rejection, process_photo
+from memory_bank.images.pipeline import STANDARD, PhotoLimits, Processed, Rejection, process_photo
 
 _GPS_IFD = 0x8825
 _ORIENTATION = 0x0112
@@ -23,7 +23,7 @@ def _noise(width: int, height: int, seed: int = 7) -> Image.Image:
 
 
 def _processed(raw: bytes) -> Processed:
-    result = process_photo(raw)
+    result = process_photo(raw, STANDARD)
     assert isinstance(result, Processed), result
     return result
 
@@ -38,7 +38,7 @@ def test_plain_jpeg_becomes_a_small_webp() -> None:
     assert image.format == "WEBP"
     assert max(image.size) == 1280
     assert (result.width, result.height) == image.size
-    assert len(result.data) <= pipeline.TARGET_BYTES
+    assert len(result.data) <= STANDARD.target_bytes
 
 
 def test_exif_gps_is_removed_and_orientation_is_applied() -> None:
@@ -55,29 +55,39 @@ def test_exif_gps_is_removed_and_orientation_is_applied() -> None:
 
 def test_noisy_photo_is_squeezed_under_the_cap() -> None:
     result = _processed(_encode(_noise(3000, 2000), "JPEG", quality=90))
-    assert len(result.data) <= pipeline.CAP_BYTES
-    assert max(result.width, result.height) <= pipeline.LONG_EDGE
+    assert len(result.data) <= STANDARD.cap_bytes
+    assert max(result.width, result.height) <= STANDARD.long_edge
 
 
-def test_photo_that_cannot_fit_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(pipeline, "TARGET_BYTES", 1_000)
-    monkeypatch.setattr(pipeline, "CAP_BYTES", 2_000)
-    assert process_photo(_encode(_noise(900, 900), "PNG")) is Rejection.TOO_DETAILED
+def test_photo_that_cannot_fit_is_refused() -> None:
+    tiny = PhotoLimits(long_edge=1280, target_bytes=1_000, cap_bytes=2_000)
+    assert process_photo(_encode(_noise(900, 900), "PNG"), tiny) is Rejection.TOO_DETAILED
+
+
+def test_smaller_limits_shrink_the_photo_further() -> None:
+    small = PhotoLimits(long_edge=800, target_bytes=120 * 1024, cap_bytes=120 * 1024)
+    result = process_photo(_encode(_noise(2000, 1000), "JPEG", quality=90), small)
+    assert isinstance(result, Processed)
+    assert max(result.width, result.height) <= 800
+    assert len(result.data) <= small.cap_bytes
 
 
 def test_oversized_dimensions_are_refused_before_decoding() -> None:
     raw = _encode(Image.new("1", (8000, 8000)), "PNG")
     assert len(raw) < pipeline.MAX_INPUT_BYTES
-    assert process_photo(raw) is Rejection.TOO_MANY_PIXELS
+    assert process_photo(raw, STANDARD) is Rejection.TOO_MANY_PIXELS
 
 
 def test_input_over_10_mb_is_refused() -> None:
-    assert process_photo(b"\xff\xd8" + b"\x00" * pipeline.MAX_INPUT_BYTES) is Rejection.TOO_LARGE
+    assert (
+        process_photo(b"\xff\xd8" + b"\x00" * pipeline.MAX_INPUT_BYTES, STANDARD)
+        is Rejection.TOO_LARGE
+    )
 
 
 def test_corrupt_file_is_refused() -> None:
     raw = _encode(_noise(300, 300), "JPEG")
-    assert process_photo(raw[: len(raw) // 2]) is Rejection.CORRUPT
+    assert process_photo(raw[: len(raw) // 2], STANDARD) is Rejection.CORRUPT
 
 
 @pytest.mark.parametrize(
@@ -91,7 +101,7 @@ def test_corrupt_file_is_refused() -> None:
     ],
 )
 def test_anything_that_is_not_jpeg_png_or_webp_is_refused(raw: bytes) -> None:
-    assert process_photo(raw) is Rejection.UNSUPPORTED
+    assert process_photo(raw, STANDARD) is Rejection.UNSUPPORTED
 
 
 def test_animated_image_keeps_only_its_first_frame() -> None:
