@@ -29,19 +29,21 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [x] S26 retention: answers deleted at 366 days, old days and rate-limit windows swept
 - [x] S29 daily cron: `CRON_SECRET` bearer, per-step `job_runs` lock, failed steps retried, `vercel.json`
 - [x] S16 server-side photo pipeline: decode check, pixel bomb guard, upright, no metadata, WebP under 400 KB
+- [x] S18 storage ledger: per-user quota (8 MB), global ceiling (400 MB, 40% of Neon's 1 GB), uploads pause at 80%, Settings meter
+- [x] S19 `ImageStore` port, Postgres adapter (migration 3), contract tests; photo answers (text, photo or both)
+- [x] S20 photos served only to their owner, `Cache-Control: private`; entry page shows the photo
+- [x] S17 client compressor (`static/compress.mjs`, Node tests) with the before and after size
+- [x] S25 rest: photos in the export; S26/S29 rest: expired photos purged and released, storage warning step
 
 ## To do
 
 - [ ] S10 GitHub OAuth login (needs OAuth app); sessions, rotation and logout are done
 - [ ] S11 Google OAuth (needs OAuth client)
 - [ ] S15 rest: character counter and "draft kept on this phone" (needs the small client script, with S30)
-- [ ] S17 to S20 client compressor, storage accounting, `ImageStore`, image serving (S19 needs storage choice)
-- [ ] S23 rest: the photo on the entry page (with S20)
-- [ ] S24 rest: photo usage meter (with S18), reminders (with S28)
-- [ ] S25 rest: photos in the export and the blob retry job (with S19)
+- [ ] S19 rest: Vercel Blob private-store adapter (needs `BLOB_READ_WRITE_TOKEN`), then the blob retry job (S25)
+- [ ] S24 rest: reminders (with S28)
 - [ ] S27 LLM question top-up (needs LLM key)
 - [ ] S28 web push (adds a reminder step to the daily job)
-- [ ] S29 rest: storage usage warning step (with S18)
 - [ ] S30 PWA and offline queue
 - [ ] S31 design pass (self-hosted fonts, streak pill, reveal motion, all states), S31c the 360px look itself (gallery route is built)
 - [ ] S32 docs, ADRs, deploy notes
@@ -50,6 +52,6 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 ## Next up
 
 S10 GitHub OAuth as soon as the OAuth app exists (then remove the dev sign-in). Until then:
-the photo track (S19 storage choice made by the run after checking the free tiers, then S18,
-S17, S20), then S28 web push and S30 PWA with the small client script (draft, counter, the
-user's time zone). The streak pill waits for a decision on what counts as a streak.
+S15 rest (character counter, draft kept on this phone), S30 PWA and offline queue, S28 web push.
+The Vercel Blob adapter waits for a private Blob store token; photos live in Postgres until then.
+The streak pill waits for a decision on what counts as a streak.
