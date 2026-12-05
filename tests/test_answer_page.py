@@ -154,3 +154,13 @@ def test_uploads_pause_for_everyone_near_the_ceiling(client: TestClient, db: Ses
     db.commit()
     assert "paused for everyone" in client.get("/answer").text
     assert "paused for everyone" in _post_photo(client, _jpeg()).text
+
+
+def test_the_page_shrinks_photos_with_the_plan_limits(client: TestClient) -> None:
+    page = client.get("/answer").text
+    assert '<script type="module" src="/static/answer.mjs"></script>' in page
+    assert f'data-long-edge="{DATABASE.photo.long_edge}"' in page
+    assert f'data-target-bytes="{DATABASE.photo.target_bytes}"' in page
+    assert 'aria-live="polite"' in page
+    module = client.get("/static/compress.mjs")
+    assert module.headers["content-type"].startswith("text/javascript")

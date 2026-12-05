@@ -16,11 +16,14 @@
   <input class="file-input" id="photo" type="file" disabled aria-describedby="photo-help">
   <p class="quiet" id="photo-help">{{ photo_block }}</p>
   {% else %}
-  <input class="file-input" id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help">
+  <input class="file-input" id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help photo-status"
+    data-long-edge="{{ photo_limits.long_edge }}" data-target-bytes="{{ photo_limits.target_bytes }}" data-max-bytes="{{ max_photo_bytes }}" data-too-large="{{ too_large }}">
   <p class="quiet" id="photo-help">JPEG, PNG or WebP, up to {{ max_photo_mb }} MB. It is shrunk and its location data removed.</p>
+  <p class="quiet" id="photo-status" aria-live="polite"></p>
   {% endif %}
   {% if error %}<p class="notice" id="error" role="alert">{{ error }}</p>{% endif %}
   <button class="btn btn-primary" type="submit">Save to my archive</button>
   <p class="quiet">Kept for 366 days, then deleted.</p>
 </form>
+<script type="module" src="/static/answer.mjs"></script>
 {% endblock %}

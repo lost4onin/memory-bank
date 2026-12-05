@@ -58,6 +58,9 @@ def _form(
             "max_text": MAX_TEXT,
             "photo_block": _photo_block(request, db, user),
             "max_photo_mb": MAX_INPUT_BYTES // MB,
+            "max_photo_bytes": MAX_INPUT_BYTES,
+            "photo_limits": request.app.state.storage_plan.photo,
+            "too_large": Rejection.TOO_LARGE.value,
         },
         status_code=status,
     )

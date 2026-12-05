@@ -23,5 +23,6 @@ jobs:
       - run: python tasks.py lint
       - run: python tasks.py types
       - run: python tasks.py test
+      - run: python tasks.py jstest
       - run: python -c "import memory_bank.main"
       - run: python tasks.py audit
