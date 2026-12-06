@@ -16,7 +16,7 @@ from memory_bank.errors import install_error_handlers
 from memory_bank.images.storage import DATABASE
 from memory_bank.images.store import DatabaseImageStore
 from memory_bank.logs import configure_logging, request_id_middleware
-from memory_bank.pages import answer, archive, cron, landing, today
+from memory_bank.pages import answer, archive, cron, landing, reminders, today
 from memory_bank.pages import settings as settings_pages
 from memory_bank.security.csrf import install_csrf
 from memory_bank.security.headers import security_headers
@@ -60,6 +60,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settings.cron_secret.get_secret_value().encode() if settings.cron_secret else None
     )
     app.state.development = not settings.is_production
+    app.state.vapid_public_key = settings.vapid_public_key
     app.include_router(web.router)
     if app.state.development:
         app.include_router(dev.router)
@@ -68,6 +69,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(answer.router)
     app.include_router(archive.router)
     app.include_router(settings_pages.router)
+    app.include_router(reminders.router)
     app.include_router(cron.router)
     app.mount(
         "/static", StaticFiles(directory=str(files("memory_bank").joinpath("static"))), "static"

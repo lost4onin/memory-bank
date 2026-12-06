@@ -17,6 +17,8 @@ TASKS: dict[str, list[list[str]]] = {
             "tests/js/draft.test.mjs",
             "tests/js/send.test.mjs",
             "tests/js/outbox.test.mjs",
+            "tests/js/push.test.mjs",
+            "tests/js/sw.test.mjs",
         ]
     ],
     "audit": [[PY, "-m", "pip_audit", "-r", "requirements.txt"]],

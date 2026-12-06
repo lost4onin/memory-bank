@@ -18,6 +18,19 @@
   </fieldset>
   <button class="btn btn-secondary" type="submit">Save tone</button>
 </form>
+<section class="stack section" id="reminders"{% if push_key %} data-key="{{ push_key }}" data-csrf="{{ request.state.csrf_token }}" data-elsewhere="{{ 'yes' if push_enabled else 'no' }}"{% endif %}>
+  <h2 class="label">Reminders</h2>
+  {% if push_key %}
+  <p>One nudge a day, at {{ reminder_time }} UTC, the same time for everyone.</p>
+  <p class="quiet">On iPhone, add Cherish it to your Home Screen first (Share, then Add to Home Screen), open it from there, then turn reminders on.</p>
+  <p class="notice" id="reminders-status" role="status" hidden></p>
+  <button class="btn btn-secondary" type="button" id="reminders-toggle" hidden>Turn reminders on</button>
+  <noscript><p class="quiet">Reminders need JavaScript.</p></noscript>
+  <script type="module" src="/static/reminders.mjs"></script>
+  {% else %}
+  <p class="quiet">Reminders are not switched on for this app yet.</p>
+  {% endif %}
+</section>
 <section class="stack section">
   <h2 class="label">Your data</h2>
   <p>Photos: {{ "%.1f"|format(photo_mb) }} MB of {{ quota_mb }} MB</p>

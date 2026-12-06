@@ -32,6 +32,14 @@ class Settings(BaseSettings):
 
     # Vercel sends it as a bearer token to the cron endpoint. Unset: the endpoint stays shut.
     cron_secret: SecretStr | None = Field(default=None, min_length=16)
+    # Web push reminders (python tasks.py vapid). Both or neither; unset keeps reminders off.
+    vapid_public_key: str | None = None
+    vapid_private_key: SecretStr | None = None
+
+    @field_validator("vapid_public_key", "vapid_private_key", mode="before")
+    @classmethod
+    def _blank_is_unset(cls, value: object) -> object:
+        return value or None
 
     @field_validator("encryption_master_key")
     @classmethod
@@ -62,6 +70,8 @@ class Settings(BaseSettings):
             raise ValueError("CRON_SECRET is required in production")
         if self.is_production and "encryption_master_key" not in self.model_fields_set:
             raise ValueError("ENCRYPTION_MASTER_KEY is required in production")
+        if (self.vapid_public_key is None) != (self.vapid_private_key is None):
+            raise ValueError("VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are set together")
         return self
 
     @property

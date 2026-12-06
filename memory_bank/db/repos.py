@@ -4,9 +4,9 @@ import uuid
 from collections.abc import Sequence
 from datetime import date, datetime
 
-from sqlalchemy import select
+from sqlalchemy import delete, exists, select
 
-from memory_bank.db.models import Answer, Assignment, Question, Report
+from memory_bank.db.models import Answer, Assignment, PushSubscription, Question, Report
 from memory_bank.db.scoped import UserScopedRepository
 from memory_bank.questions.picker import Seen
 
@@ -59,3 +59,30 @@ class Reports(UserScopedRepository[Report]):
             self._session.add(
                 Report(user_id=self._user_id, question_id=question_id, created_at=now)
             )
+
+
+class PushSubscriptions(UserScopedRepository[PushSubscription]):
+    model = PushSubscription
+
+    def remove(self, endpoint: str) -> None:
+        self._session.execute(
+            delete(PushSubscription).where(
+                PushSubscription.user_id == self._user_id, PushSubscription.endpoint == endpoint
+            )
+        )
+
+    def replace(self, endpoint: str, keys_ciphertext: bytes, now: datetime) -> None:
+        """One row per endpoint: a browser that subscribes again gets fresh keys."""
+        self.remove(endpoint)
+        self._session.add(
+            PushSubscription(
+                user_id=self._user_id,
+                endpoint=endpoint,
+                keys_ciphertext=keys_ciphertext,
+                created_at=now,
+            )
+        )
+
+    def exist(self) -> bool:
+        query = select(exists().where(PushSubscription.user_id == self._user_id))
+        return bool(self._session.scalar(query))

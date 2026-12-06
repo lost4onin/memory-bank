@@ -1,4 +1,4 @@
-"""Settings (tone dial, sign out) and the public privacy page."""
+"""Settings (tone dial, reminders, sign out) and the public privacy page."""
 
 from datetime import timedelta
 from typing import Annotated
@@ -14,6 +14,7 @@ from memory_bank.auth.web import SessionCookie
 from memory_bank.db.repos import Answers
 from memory_bank.images.storage import MB, StoragePlan, UsageLedger
 from memory_bank.pages.deps import CurrentUser, Db, Now, PhotoDesk, templates
+from memory_bank.push.subscriptions import REMINDER_TIME_UTC
 from memory_bank.questions.tones import ToneSetting
 from memory_bank.security.ratelimit import Limit, limit_by_address
 
@@ -39,6 +40,9 @@ def settings_page(request: Request, user: CurrentUser, db: Db) -> Response:
             "photo_mb": ledger.of_user(user.id).bytes / MB,
             "quota_mb": plan.user_quota // MB,
             "uploads_paused": ledger.paused(),
+            "push_key": request.app.state.vapid_public_key,
+            "push_enabled": user.push_enabled,
+            "reminder_time": REMINDER_TIME_UTC.strftime("%H:%M"),
         },
     )
 
