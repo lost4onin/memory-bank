@@ -30,7 +30,11 @@ def _body(endpoint: str = ENDPOINT, p256dh: str = P256DH, auth: str = AUTH) -> d
 def push_settings(settings: Settings) -> Settings:
     keys = generate()
     return settings.model_copy(
-        update={"vapid_public_key": keys.public, "vapid_private_key": SecretStr(keys.private)}
+        update={
+            "vapid_public_key": keys.public,
+            "vapid_private_key": SecretStr(keys.private),
+            "vapid_subject": "https://cherish.example",
+        }
     )
 
 

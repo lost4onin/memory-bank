@@ -11,9 +11,12 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from memory_bank.answers import RETENTION
+from memory_bank.crypto import EnvelopeCipher
 from memory_bank.db.models import Answer, Assignment, JobRun, RateLimit
 from memory_bank.images.storage import StoragePlan, UsageLedger
 from memory_bank.images.store import ImageStore
+from memory_bank.push.daily import send_reminders
+from memory_bank.push.sender import PushSender
 
 log = logging.getLogger(__name__)
 
@@ -69,8 +72,15 @@ def report_storage(plan: StoragePlan) -> Step:
     return step
 
 
-def daily_steps(image_store: Callable[[Session], ImageStore], plan: StoragePlan) -> dict[str, Step]:
-    return {
+def daily_steps(
+    image_store: Callable[[Session], ImageStore],
+    plan: StoragePlan,
+    cipher: EnvelopeCipher,
+    push: PushSender | None,
+) -> dict[str, Step]:
+    """Reminders go first, while the day is young; without a push sender there are none."""
+    reminders = {} if push is None else {"send_reminders": send_reminders(push, cipher)}
+    return reminders | {
         "purge_photos": purge_expired_photos(image_store, plan),
         "purge_answers": purge_expired_answers,
         "purge_rate_limits": purge_rate_limits,

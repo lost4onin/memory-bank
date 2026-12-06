@@ -20,6 +20,10 @@ strict = true
 python_version = "3.12"
 packages = ["memory_bank", "tests"]
 
+[[tool.mypy.overrides]]
+module = ["pywebpush"]  # ships no type information
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --strict-markers"

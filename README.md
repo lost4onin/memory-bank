@@ -18,7 +18,8 @@ py -3.12 -m venv .venv
 Until GitHub sign-in exists, development builds sign in with any lowercase name via
 `POST /dev/login` (never mounted in production).
 
-A daily Vercel cron (`vercel.json`, 07:00 UTC) calls `/cron/daily` with `CRON_SECRET` to delete
+A daily Vercel cron (`vercel.json`, 07:00 UTC) calls `/cron/daily` with `CRON_SECRET` to send the
+reminders (one time for everyone: Hobby cron runs once a day, so there are no per-user times), delete
 expired answers (photos first, giving their space back) and old rate-limit windows, and to log a
 warning once photo uploads have paused. Each step runs at most once a day.
 
@@ -28,4 +29,4 @@ An answer can carry one photo: re-encoded to WebP (800 px, 120 KB at most), encr
 The answer page shrinks a photo in the browser first (`static/compress.mjs`, tests run with `python tasks.py jstest`, Node 18+).
 
 Reminders use web push. `python tasks.py vapid` prints a fresh VAPID key pair as env lines; without
-them Settings says reminders are off. Each browser opts in from Settings (worker at `/sw.js`).
+them (and `VAPID_SUBJECT`) Settings says reminders are off. Each browser opts in from Settings (worker at `/sw.js`).

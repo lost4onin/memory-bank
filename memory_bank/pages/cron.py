@@ -17,5 +17,5 @@ def daily(request: Request) -> dict[str, list[dict[str, str]]]:
     if secret is None or not hmac.compare_digest(sent, b"Bearer " + secret):
         raise HTTPException(401)
     state = request.app.state
-    steps = daily_steps(state.image_store, state.storage_plan)
+    steps = daily_steps(state.image_store, state.storage_plan, state.cipher, state.push_sender)
     return {"steps": [asdict(r) for r in run_daily(state.db_sessions, state.clock.now(), steps)]}

@@ -35,7 +35,7 @@ from tests.fakes import photos_for, todays_assignment
 
 NOW = datetime(2026, 12, 3, 7, 0, tzinfo=UTC)
 CIPHER = EnvelopeCipher({1: bytes(range(32))}, current_key_id=1)
-STEPS = daily_steps(DatabaseImageStore, DATABASE)
+STEPS = daily_steps(DatabaseImageStore, DATABASE, CIPHER, None)
 
 
 def _count(db: Session, model: type[Base]) -> int:

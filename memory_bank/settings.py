@@ -35,8 +35,10 @@ class Settings(BaseSettings):
     # Web push reminders (python tasks.py vapid). Both or neither; unset keeps reminders off.
     vapid_public_key: str | None = None
     vapid_private_key: SecretStr | None = None
+    # Who push services can contact about this app: a mailto: or https: address.
+    vapid_subject: str | None = Field(default=None, pattern=r"^(mailto:|https://)\S+$")
 
-    @field_validator("vapid_public_key", "vapid_private_key", mode="before")
+    @field_validator("vapid_public_key", "vapid_private_key", "vapid_subject", mode="before")
     @classmethod
     def _blank_is_unset(cls, value: object) -> object:
         return value or None
@@ -72,6 +74,8 @@ class Settings(BaseSettings):
             raise ValueError("ENCRYPTION_MASTER_KEY is required in production")
         if (self.vapid_public_key is None) != (self.vapid_private_key is None):
             raise ValueError("VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are set together")
+        if self.vapid_private_key is not None and self.vapid_subject is None:
+            raise ValueError("VAPID_SUBJECT is required with the VAPID keys")
         return self
 
     @property

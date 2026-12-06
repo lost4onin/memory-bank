@@ -43,10 +43,10 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [ ] S10 GitHub OAuth login (needs OAuth app); sessions, rotation and logout are done
 - [ ] S11 Google OAuth (needs OAuth client)
 - [ ] S19 rest: Vercel Blob private-store adapter (needs `BLOB_READ_WRITE_TOKEN`), then the blob retry job (S25)
-- [ ] S24 rest: reminders (with S28)
+- [x] S24 rest: reminders switch on Settings (with S28)
 - [ ] S27 LLM question top-up (needs LLM key)
 - [x] S28 part one: VAPID key script, subscriptions (push services only, keys sealed), Settings switch with the iPhone note and blocked state, `/sw.js`
-- [ ] S28 rest: `PushSender` port, pywebpush adapter, reminder step in the daily job
+- [x] S28 rest: `PushSender` port, pywebpush adapter (10 s timeout), reminder step first in the daily job: one retry, three failures in a row hold the rest, gone subscriptions forgotten
 - [ ] S30 rest: PWA manifest (needs the home-screen icon decision)
 - [ ] S31 design pass (self-hosted fonts, streak pill, reveal motion, all states), S31c the 360px look itself (gallery route is built)
 - [ ] S32 docs, ADRs, deploy notes
@@ -55,7 +55,7 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 ## Next up
 
 S10 GitHub OAuth as soon as the OAuth app exists (then remove the dev sign-in). Until then:
-S28 web push (VAPID key script, service worker, subscribe endpoint, sender adapter, reminder step).
-The S30 manifest waits for the home-screen icon decision.
+S31 design pass (self-hosted fonts, reveal motion, all states, 360px check), then S32 docs and ADRs.
+The S30 manifest waits for the home-screen icon decision (iPhone reminders need it too).
 The Vercel Blob adapter waits for a private Blob store token; photos live in Postgres until then.
 The streak pill waits for a decision on what counts as a streak.
