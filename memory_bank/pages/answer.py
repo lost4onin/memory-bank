@@ -23,6 +23,8 @@ SAVES = Limit("answer", max_hits=20, window=timedelta(hours=1))
 _MESSAGES: dict[str, str] = {
     SaveError.EMPTY: "Write something or add a photo first.",
     SaveError.TOO_LONG: f"That is longer than {MAX_TEXT} characters.",
+    SaveError.PASSED: "That question's day ended before your answer arrived. "
+    "Your words are still here, under today's question.",
     Refusal.PAUSED: "Photo uploads are paused for everyone while storage is nearly full. "
     "Text answers still work.",
     **{r: r.value for r in Rejection},
@@ -82,12 +84,13 @@ def save_answer(
     now: Now,
     photos: PhotoDesk,
     client_key: Annotated[uuid.UUID, Form()],
+    assignment_id: Annotated[int, Form()],
     text: Annotated[str, Form(max_length=MAX_TEXT * 2)] = "",
     photo: Annotated[UploadFile | None, File()] = None,
 ) -> Response:
     raw = photo.file.read(MAX_INPUT_BYTES + 1) if photo is not None else b""
     service = AnswerService(db, user, now, request.app.state.cipher, photos)
-    result = service.save(text, client_key, raw or None)
+    result = service.save(text, client_key, assignment_id, raw or None)
     if isinstance(result, Saved) or result in (SaveError.ALREADY_DONE, SaveError.NO_QUESTION):
         return RedirectResponse("/today", status_code=303)
     if result is Refusal.OVER_QUOTA:

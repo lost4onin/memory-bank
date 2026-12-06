@@ -1,6 +1,5 @@
 import io
 import json
-import re
 import zipfile
 from datetime import UTC, datetime
 
@@ -24,7 +23,7 @@ from memory_bank.db.models import (
 from memory_bank.main import create_app
 from memory_bank.questions.tones import Tone
 from memory_bank.settings import Settings
-from tests.web import signed_in
+from tests.web import answer_fields, signed_in
 
 
 @pytest.fixture
@@ -41,9 +40,7 @@ def client(settings: Settings, engine: Engine, db: Session) -> TestClient:
     db.commit()
     client = signed_in(create_app(settings))
     page = client.get("/answer").text
-    match = re.search(r'name="client_key" value="([0-9a-f-]{36})"', page)
-    assert match is not None
-    client.post("/answer", data={"text": "Biscuit ✨", "client_key": match.group(1)})
+    client.post("/answer", data={"text": "Biscuit ✨", **answer_fields(page)})
     client.post("/today/report")
     return client
 
@@ -81,13 +78,11 @@ def test_photos_travel_in_the_export_as_plain_webp(
     db.commit()
     client = signed_in(create_app(settings), "cy")
     page = client.get("/answer").text
-    match = re.search(r'name="client_key" value="([0-9a-f-]{36})"', page)
-    assert match is not None
     raw = io.BytesIO()
     Image.new("RGB", (640, 480), "navy").save(raw, "JPEG")
     client.post(
         "/answer",
-        data={"client_key": match.group(1)},
+        data=answer_fields(page),
         files={"photo": ("w.jpg", raw.getvalue(), "image/jpeg")},
     )
     with zipfile.ZipFile(io.BytesIO(client.get("/settings/export").content)) as archive:

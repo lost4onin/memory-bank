@@ -10,7 +10,7 @@ from memory_bank.crypto import EnvelopeCipher
 from memory_bank.db.models import Question, QuestionSource, QuestionStatus, User
 from memory_bank.questions.tones import Tone
 from memory_bank.today import TodayService
-from tests.fakes import photos_for
+from tests.fakes import photos_for, todays_assignment
 
 NOW = datetime(2026, 12, 3, 9, 0, tzinfo=UTC)
 CIPHER = EnvelopeCipher({1: bytes(range(32))}, current_key_id=1)
@@ -45,7 +45,9 @@ def ada(db: Session) -> User:
 
 
 def _answer(db: Session, user: User, at: datetime, text: str) -> None:
-    saved = AnswerService(db, user, at, CIPHER, photos_for(db, CIPHER)).save(text, uuid.uuid4())
+    saved = AnswerService(db, user, at, CIPHER, photos_for(db, CIPHER)).save(
+        text, uuid.uuid4(), todays_assignment(db, user, at)
+    )
     assert isinstance(saved, Saved)
 
 

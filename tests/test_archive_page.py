@@ -12,7 +12,7 @@ from memory_bank.db.models import Question, QuestionSource, QuestionStatus
 from memory_bank.main import create_app
 from memory_bank.questions.tones import Tone
 from memory_bank.settings import Settings
-from tests.web import signed_in
+from tests.web import answer_fields, signed_in
 
 
 @pytest.fixture
@@ -32,9 +32,7 @@ def client(settings: Settings, engine: Engine, db: Session) -> TestClient:
 
 def _save(client: TestClient, text: str) -> None:
     page = client.get("/answer").text
-    match = re.search(r'name="client_key" value="([0-9a-f-]{36})"', page)
-    assert match is not None
-    client.post("/answer", data={"text": text, "client_key": match.group(1)})
+    client.post("/answer", data={"text": text, **answer_fields(page)})
 
 
 def test_an_empty_archive_says_what_to_do(client: TestClient) -> None:
@@ -99,13 +97,11 @@ def test_someone_elses_entry_is_simply_not_there(
 
 def _save_photo(client: TestClient) -> None:
     page = client.get("/answer").text
-    match = re.search(r'name="client_key" value="([0-9a-f-]{36})"', page)
-    assert match is not None
     out = io.BytesIO()
     Image.new("RGB", (1200, 900), "orange").save(out, "JPEG")
     client.post(
         "/answer",
-        data={"client_key": match.group(1)},
+        data=answer_fields(page),
         files={"photo": ("cat.jpg", out.getvalue(), "image/jpeg")},
     )
 

@@ -1,5 +1,7 @@
 """Helpers for API tests: a client that carries the CSRF token like a real page would."""
 
+import re
+
 from fastapi import FastAPI
 from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
@@ -27,3 +29,10 @@ def app_routes(app: FastAPI) -> set[tuple[str, str]]:
         if isinstance(context.route, APIRoute)
         for method in context.methods or ()
     }
+
+
+def answer_fields(page: str) -> dict[str, str]:
+    """The hidden fields of the answer form, as a browser would send them back."""
+    fields = dict(re.findall(r'name="(client_key|assignment_id)" value="([^"]+)"', page))
+    assert set(fields) == {"client_key", "assignment_id"}
+    return fields

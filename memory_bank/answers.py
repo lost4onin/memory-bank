@@ -1,5 +1,7 @@
 """Saving today's answer (words, a photo or both): sealed with the owner's key, kept for
-366 days, and safe to retry (the client's idempotency key finds an earlier save)."""
+366 days, and safe to retry (the client's idempotency key finds an earlier save). An answer
+names the assignment it was written for, so one sent after midnight never lands on the
+next day's question."""
 
 import uuid
 from dataclasses import dataclass
@@ -26,6 +28,7 @@ class SaveError(StrEnum):
     TOO_LONG = "too_long"
     NO_QUESTION = "no_question"
     ALREADY_DONE = "already_done"
+    PASSED = "passed"
 
 
 @dataclass(frozen=True)
@@ -46,7 +49,7 @@ class AnswerService:
         self._answers = Answers(db, user.id)
 
     def save(
-        self, text: str, client_key: uuid.UUID, photo: bytes | None = None
+        self, text: str, client_key: uuid.UUID, assignment_id: int, photo: bytes | None = None
     ) -> Saved | SaveError | Rejection | Refusal:
         earlier = self._answers.by_client_key(client_key)
         if earlier is not None:
@@ -59,6 +62,8 @@ class AnswerService:
         today = TodayService(self._db, self._user, self._now).get()
         if today is None:
             return SaveError.NO_QUESTION
+        if today.assignment_id != assignment_id:
+            return SaveError.PASSED
         if today.answered or today.skipped:
             return SaveError.ALREADY_DONE
         sealed = self._photos.seal(self._user.id, photo) if photo else None

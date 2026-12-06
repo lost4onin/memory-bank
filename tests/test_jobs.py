@@ -31,7 +31,7 @@ from memory_bank.main import create_app
 from memory_bank.questions.tones import Tone
 from memory_bank.settings import Settings
 from memory_bank.today import TodayService
-from tests.fakes import photos_for
+from tests.fakes import photos_for, todays_assignment
 
 NOW = datetime(2026, 12, 3, 7, 0, tzinfo=UTC)
 CIPHER = EnvelopeCipher({1: bytes(range(32))}, current_key_id=1)
@@ -69,7 +69,10 @@ def ada(db: Session) -> User:
 
 def _answer(db: Session, user: User, at: datetime) -> None:
     assert isinstance(
-        AnswerService(db, user, at, CIPHER, photos_for(db, CIPHER)).save("x", uuid.uuid4()), Saved
+        AnswerService(db, user, at, CIPHER, photos_for(db, CIPHER)).save(
+            "x", uuid.uuid4(), todays_assignment(db, user, at)
+        ),
+        Saved,
     )
 
 
@@ -148,7 +151,9 @@ def _photo_answer(db: Session, user: User, at: datetime) -> None:
     out = io.BytesIO()
     Image.new("RGB", (300, 200), "plum").save(out, "PNG")
     service = AnswerService(db, user, at, CIPHER, photos_for(db, CIPHER))
-    assert isinstance(service.save("", uuid.uuid4(), out.getvalue()), Saved)
+    assert isinstance(
+        service.save("", uuid.uuid4(), todays_assignment(db, user, at), out.getvalue()), Saved
+    )
 
 
 def test_expired_photos_leave_and_free_their_space(engine: Engine, db: Session, ada: User) -> None:

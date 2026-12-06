@@ -1,5 +1,4 @@
 import io
-import re
 import uuid
 from datetime import UTC, datetime
 
@@ -22,7 +21,7 @@ from memory_bank.images.storage import DATABASE, UsageLedger
 from memory_bank.main import create_app
 from memory_bank.questions.tones import Tone
 from memory_bank.settings import Settings
-from tests.web import signed_in
+from tests.web import answer_fields, signed_in
 
 NOW = datetime(2026, 12, 5, 9, 0, tzinfo=UTC)
 
@@ -42,37 +41,40 @@ def client(settings: Settings, engine: Engine, db: Session) -> TestClient:
     return signed_in(create_app(settings))
 
 
-def _key(page: str) -> str:
-    match = re.search(r'name="client_key" value="([0-9a-f-]{36})"', page)
-    assert match is not None
-    return match.group(1)
+def _today_id(client: TestClient) -> str:
+    return answer_fields(client.get("/answer").text)["assignment_id"]
 
 
 def test_answer_then_today_says_how_long_it_is_kept(client: TestClient, db: Session) -> None:
     page = client.get("/answer").text
     assert "What was your cat called?" in page
-    response = client.post("/answer", data={"text": "Biscuit", "client_key": _key(page)})
+    response = client.post("/answer", data={"text": "Biscuit", **answer_fields(page)})
     assert response.status_code == 303
     assert "Kept until" in client.get("/today").text
     assert client.get("/answer").headers["location"] == "/today"
 
 
 def test_pressing_save_twice_keeps_one_answer(client: TestClient, db: Session) -> None:
-    form = {"text": "Biscuit", "client_key": _key(client.get("/answer").text)}
+    form = {"text": "Biscuit", **answer_fields(client.get("/answer").text)}
     assert client.post("/answer", data=form).status_code == 303
     assert client.post("/answer", data=form).status_code == 303
     assert db.scalar(select(func.count()).select_from(Answer)) == 1
 
 
 def test_an_empty_answer_comes_back_with_a_message(client: TestClient) -> None:
-    response = client.post("/answer", data={"text": "   ", "client_key": str(uuid.uuid4())})
+    response = client.post(
+        "/answer",
+        data={"text": "   ", "client_key": str(uuid.uuid4()), "assignment_id": _today_id(client)},
+    )
     assert response.status_code == 400
     assert "Write something or add a photo first" in response.text
     assert 'role="alert"' in response.text
 
 
 def test_a_bad_client_key_is_a_validation_error(client: TestClient) -> None:
-    response = client.post("/answer", data={"text": "hi", "client_key": "nope"})
+    response = client.post(
+        "/answer", data={"text": "hi", "client_key": "nope", "assignment_id": _today_id(client)}
+    )
     assert response.status_code == 422
 
 
@@ -83,7 +85,7 @@ def test_a_skipped_day_has_no_answer_page(client: TestClient) -> None:
 
 def test_the_database_never_sees_the_words(client: TestClient, engine: Engine) -> None:
     page = client.get("/answer").text
-    client.post("/answer", data={"text": "Biscuit the brave", "client_key": _key(page)})
+    client.post("/answer", data={"text": "Biscuit the brave", **answer_fields(page)})
     with engine.connect() as connection:
         rows = connection.exec_driver_sql("SELECT text_ciphertext FROM answers").all()
     assert len(rows) == 1
@@ -100,7 +102,7 @@ def _post_photo(client: TestClient, raw: bytes, text: str = "") -> Response:
     page = client.get("/answer").text
     return client.post(
         "/answer",
-        data={"text": text, "client_key": _key(page)},
+        data={"text": text, **answer_fields(page)},
         files={"photo": ("cat.jpg", raw, "image/jpeg")},
     )
 
@@ -145,7 +147,7 @@ def test_a_full_quota_turns_the_picker_off_but_text_still_works(
     response = _post_photo(client, _jpeg())
     assert response.status_code == 400
     assert "photo space is full" in response.text
-    assert client.post("/answer", data={"text": "hi", "client_key": _key(page)}).status_code == 303
+    assert client.post("/answer", data={"text": "hi", **answer_fields(page)}).status_code == 303
 
 
 def test_uploads_pause_for_everyone_near_the_ceiling(client: TestClient, db: Session) -> None:
@@ -166,3 +168,13 @@ def test_the_page_shrinks_photos_with_the_plan_limits(client: TestClient) -> Non
     assert 'id="text-count"' in page
     module = client.get("/static/compress.mjs")
     assert module.headers["content-type"].startswith("text/javascript")
+
+
+def test_an_answer_sent_after_midnight_keeps_its_words(client: TestClient, db: Session) -> None:
+    fields = answer_fields(client.get("/answer").text)
+    fields["assignment_id"] = str(int(fields["assignment_id"]) + 1000)
+    response = client.post("/answer", data={"text": "Biscuit", **fields})
+    assert response.status_code == 400
+    assert "day ended before your answer arrived" in response.text
+    assert "Biscuit</textarea>" in response.text
+    assert db.scalar(select(func.count()).select_from(Answer)) == 0
