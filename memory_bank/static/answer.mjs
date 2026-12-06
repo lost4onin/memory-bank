@@ -3,6 +3,8 @@
 // form still posts as it is; the photo just goes unshrunk.
 import { compress, formatSize } from "./compress.mjs";
 import { counter, forget, forgetOthers, keep, restore } from "./draft.mjs";
+import { openOutboxOrNull } from "./idb.mjs";
+import { entryFrom } from "./outbox.mjs";
 import { sendAnswer } from "./send.mjs";
 
 const input = document.getElementById("photo");
@@ -84,6 +86,7 @@ if (box && count) {
 
 const OFFLINE = "Could not reach the server. Your words are kept on this phone; save again once you are online.";
 const LATER = "Not saved yet. Try again in a minute.";
+const QUEUED = "Kept on this phone for now. It goes to your archive by itself once you are back online.";
 
 function showError(form, message) {
   let error = document.getElementById("error");
@@ -107,7 +110,22 @@ async function save(form, storage, key) {
     window.location.assign("/today");
     return;
   }
+  if (result.outcome !== "refused" && (await queue(form))) {
+    if (storage) forget(storage, key);
+    showError(form, QUEUED);
+    window.addEventListener("online", () => window.location.assign("/today"));
+    return;
+  }
   button.disabled = false;
   if (result.outcome === "offline") showError(form, OFFLINE);
   else showError(form, result.reason || LATER);
+}
+
+// Puts the answer in this phone's outbox; Today sends it once there is a signal.
+async function queue(form) {
+  const store = await openOutboxOrNull();
+  if (!store) return false;
+  const question = document.querySelector(".question")?.textContent ?? "";
+  await store.put(entryFrom(new FormData(form), form.dataset.owner, question, Date.now()));
+  return true;
 }

@@ -5,7 +5,7 @@
 {% set tone_label = {"sincere": "Sincere", "funny": "Funny", "horror": "Unsettling"}[today.tone] %}
 <span class="chip">{{ tone_label }}</span>
 <h1 class="question">{{ today.text }}</h1>
-<form method="post" action="/answer" class="stack" enctype="multipart/form-data">
+<form method="post" action="/answer" class="stack" enctype="multipart/form-data" data-owner="{{ owner }}">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
   <input type="hidden" name="client_key" value="{{ client_key }}">
   <input type="hidden" name="assignment_id" value="{{ today.assignment_id }}">

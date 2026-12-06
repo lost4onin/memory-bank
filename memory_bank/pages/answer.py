@@ -57,6 +57,7 @@ def _form(
         "answer.html",
         {
             "today": today,
+            "owner": user.id,
             "text": text,
             "error": error,
             "client_key": uuid.uuid4(),

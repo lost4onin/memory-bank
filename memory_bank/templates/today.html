@@ -2,6 +2,7 @@
 {% import "_mascot.html" as m %}
 {% block title %}Today · Cherish it{% endblock %}
 {% block main %}
+<section id="outbox" class="stack" data-owner="{{ owner }}" data-csrf="{{ request.state.csrf_token }}" aria-live="polite" hidden></section>
 {% if today is none %}
 <p class="notice">No question fits your tone setting today. Try again tomorrow.</p>
 {% else %}
@@ -44,4 +45,5 @@
 </form>
 {% endif %}
 {{ m.footer(mascot) }}
+<script type="module" src="/static/outbox-page.mjs"></script>
 {% endblock %}

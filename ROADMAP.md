@@ -35,6 +35,8 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [x] S15 rest: character counter and the draft kept on this phone (`static/draft.mjs`)
 - [x] S17 client compressor (`static/compress.mjs`, Node tests) with the before and after size
 - [x] S25 rest: photos in the export; S26/S29 rest: expired photos purged and released, storage warning step
+- [x] An answer names its assignment, so one sent after midnight is refused instead of landing on the next question
+- [x] S30 offline queue: the page saves through `/api/answers`; with no signal the answer waits in IndexedDB (`static/outbox.mjs`), Today sends it, refused ones can be copied, then let go
 
 ## To do
 
@@ -44,7 +46,7 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [ ] S24 rest: reminders (with S28)
 - [ ] S27 LLM question top-up (needs LLM key)
 - [ ] S28 web push (adds a reminder step to the daily job)
-- [ ] S30 PWA and offline queue
+- [ ] S30 rest: PWA manifest (needs the home-screen icon decision)
 - [ ] S31 design pass (self-hosted fonts, streak pill, reveal motion, all states), S31c the 360px look itself (gallery route is built)
 - [ ] S32 docs, ADRs, deploy notes
 - [ ] SZ final review and fixes (S33)
@@ -52,6 +54,7 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 ## Next up
 
 S10 GitHub OAuth as soon as the OAuth app exists (then remove the dev sign-in). Until then:
-S30 offline answer queue (the manifest waits for the home-screen icon decision), then S28 web push.
+S28 web push (VAPID key script, service worker, subscribe endpoint, sender adapter, reminder step).
+The S30 manifest waits for the home-screen icon decision.
 The Vercel Blob adapter waits for a private Blob store token; photos live in Postgres until then.
 The streak pill waits for a decision on what counts as a streak.

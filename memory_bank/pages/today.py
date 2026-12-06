@@ -18,7 +18,12 @@ def today_page(request: Request, user: CurrentUser, db: Db, now: Now) -> Respons
     return templates.TemplateResponse(
         request,
         "today.html",
-        {"today": today, "tone": user.tone_setting, "mascot": mascot(request, day, joined)},
+        {
+            "today": today,
+            "owner": user.id,
+            "tone": user.tone_setting,
+            "mascot": mascot(request, day, joined),
+        },
     )
 
 

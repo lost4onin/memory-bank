@@ -3,10 +3,10 @@ from datetime import UTC, datetime
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
-from memory_bank.db.models import Question, QuestionSource, QuestionStatus
+from memory_bank.db.models import Question, QuestionSource, QuestionStatus, User
 from memory_bank.main import create_app
 from memory_bank.mascots import load_cycle, mascot_for
 from memory_bank.questions.tones import Tone
@@ -122,3 +122,12 @@ def test_the_dev_gallery_shows_all_fifteen(settings: Settings, engine: Engine) -
     page = browser(create_app(settings)).get("/dev/mascots").text
     assert page.count('class="gallery-day"') == 15
     assert "15-door.svg" in page
+
+
+def test_the_offline_outbox_is_tagged_with_its_owner(client: TestClient, db: Session) -> None:
+    ada = db.scalars(select(User).where(User.provider_user_id == "ada")).one()
+    today = client.get("/today").text
+    assert f'id="outbox" class="stack" data-owner="{ada.id}"' in today
+    assert f'data-csrf="{client.cookies["csrf"]}"' in today
+    assert "/static/outbox-page.mjs" in today
+    assert f'data-owner="{ada.id}"' in client.get("/answer").text
