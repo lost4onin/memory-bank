@@ -20,6 +20,7 @@ class ErrorKind(StrEnum):
     FORBIDDEN = "forbidden"
     NOT_FOUND = "not_found"
     METHOD_NOT_ALLOWED = "method_not_allowed"
+    CONFLICT = "conflict"
     RATE_LIMITED = "rate_limited"
     UNAVAILABLE = "unavailable"
     INTERNAL = "internal"
@@ -31,6 +32,7 @@ _STATUS_KIND = {
     403: ErrorKind.FORBIDDEN,
     404: ErrorKind.NOT_FOUND,
     405: ErrorKind.METHOD_NOT_ALLOWED,
+    409: ErrorKind.CONFLICT,
     422: ErrorKind.VALIDATION,
     429: ErrorKind.RATE_LIMITED,
     503: ErrorKind.UNAVAILABLE,
@@ -41,6 +43,7 @@ _MESSAGES = {
     ErrorKind.FORBIDDEN: "Not allowed.",
     ErrorKind.NOT_FOUND: "Nothing here.",
     ErrorKind.METHOD_NOT_ALLOWED: "Not allowed.",
+    ErrorKind.CONFLICT: "That clashes with something already done.",
     ErrorKind.RATE_LIMITED: "Too many tries. Wait a little.",
     ErrorKind.UNAVAILABLE: "Taking a short nap. Try again soon.",
     ErrorKind.INTERNAL: "Something broke on our side.",
@@ -48,12 +51,16 @@ _MESSAGES = {
 
 
 def error_response(
-    status: int, kind: ErrorKind, headers: Mapping[str, str] | None = None
+    status: int,
+    kind: ErrorKind,
+    headers: Mapping[str, str] | None = None,
+    message: str | None = None,
 ) -> JSONResponse:
+    """`message` replaces the kind's stock wording when the caller can say more."""
     body = {
         "error": {
             "kind": kind.value,
-            "message": _MESSAGES[kind],
+            "message": message or _MESSAGES[kind],
             "request_id": request_id_var.get(),
         }
     }

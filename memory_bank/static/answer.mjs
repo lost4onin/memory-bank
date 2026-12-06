@@ -1,7 +1,9 @@
-// The answer page: keep a draft on this phone, count characters, and shrink a chosen photo
-// before it is sent. Without this script the form still works; the photo just goes as it is.
+// The answer page: keep a draft on this phone, count characters, shrink a chosen photo and
+// save without leaving the page, so a failed save loses nothing. Without this script the
+// form still posts as it is; the photo just goes unshrunk.
 import { compress, formatSize } from "./compress.mjs";
 import { counter, forget, forgetOthers, keep, restore } from "./draft.mjs";
+import { sendAnswer } from "./send.mjs";
 
 const input = document.getElementById("photo");
 const status = document.getElementById("photo-status");
@@ -74,5 +76,38 @@ if (box && count) {
   };
   box.addEventListener("input", update);
   update();
-  if (storage) box.form.addEventListener("submit", () => forget(storage, key));
+  box.form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    save(box.form, storage, key);
+  });
+}
+
+const OFFLINE = "Could not reach the server. Your words are kept on this phone; save again once you are online.";
+const LATER = "Not saved yet. Try again in a minute.";
+
+function showError(form, message) {
+  let error = document.getElementById("error");
+  if (!error) {
+    error = document.createElement("p");
+    error.id = "error";
+    error.className = "notice";
+    error.setAttribute("role", "alert");
+    form.querySelector("button[type=submit]").before(error);
+  }
+  error.textContent = message;
+}
+
+async function save(form, storage, key) {
+  const button = form.querySelector("button[type=submit]");
+  button.disabled = true;
+  const token = form.elements.namedItem("csrf_token").value;
+  const result = await sendAnswer(window.fetch.bind(window), new FormData(form), token);
+  if (result.outcome === "saved") {
+    if (storage) forget(storage, key);
+    window.location.assign("/today");
+    return;
+  }
+  button.disabled = false;
+  if (result.outcome === "offline") showError(form, OFFLINE);
+  else showError(form, result.reason || LATER);
 }

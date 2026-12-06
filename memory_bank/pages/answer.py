@@ -1,6 +1,8 @@
-"""The answer page: words, a photo or both, and a save that is safe to press twice."""
+"""The answer page: words, a photo or both, and a save that is safe to press twice.
+The page's script saves through `/api/answers`; the plain form is the no-script path."""
 
 import uuid
+from dataclasses import dataclass
 from datetime import timedelta
 from typing import Annotated
 
@@ -11,6 +13,7 @@ from starlette.responses import Response
 
 from memory_bank.answers import MAX_TEXT, AnswerService, Saved, SaveError
 from memory_bank.db.models import User
+from memory_bank.errors import ErrorKind, error_response
 from memory_bank.images.pipeline import MAX_INPUT_BYTES, Rejection
 from memory_bank.images.storage import MB, Refusal, StoragePlan, UsageLedger
 from memory_bank.pages.deps import CurrentUser, Db, Now, PhotoDesk, templates
@@ -76,8 +79,17 @@ def answer_page(request: Request, user: CurrentUser, db: Db, now: Now) -> Respon
     return _form(request, db, user, today, "", "", 200)
 
 
-@router.post("/answer", dependencies=[Depends(limit_by_address(SAVES))])
-def save_answer(
+Outcome = Saved | SaveError | Rejection | Refusal
+_CONTENT_ERRORS: frozenset[Outcome] = frozenset({SaveError.EMPTY, SaveError.TOO_LONG, *Rejection})
+
+
+@dataclass(frozen=True)
+class Submission:
+    text: str
+    outcome: Outcome
+
+
+def submit(
     request: Request,
     user: CurrentUser,
     db: Db,
@@ -87,15 +99,42 @@ def save_answer(
     assignment_id: Annotated[int, Form()],
     text: Annotated[str, Form(max_length=MAX_TEXT * 2)] = "",
     photo: Annotated[UploadFile | None, File()] = None,
-) -> Response:
+) -> Submission:
     raw = photo.file.read(MAX_INPUT_BYTES + 1) if photo is not None else b""
     service = AnswerService(db, user, now, request.app.state.cipher, photos)
-    result = service.save(text, client_key, assignment_id, raw or None)
-    if isinstance(result, Saved) or result in (SaveError.ALREADY_DONE, SaveError.NO_QUESTION):
+    return Submission(text, service.save(text, client_key, assignment_id, raw or None))
+
+
+Submitted = Annotated[Submission, Depends(submit)]
+
+
+def _message(request: Request, outcome: SaveError | Rejection | Refusal) -> str:
+    if outcome is Refusal.OVER_QUOTA:
+        return _quota_message(request.app.state.storage_plan)
+    if outcome is SaveError.ALREADY_DONE:
+        return "Today's question already has an answer, or was skipped."
+    if outcome is SaveError.NO_QUESTION:
+        return "There is no question to answer today."
+    return _MESSAGES[outcome]
+
+
+@router.post("/answer", dependencies=[Depends(limit_by_address(SAVES))])
+def save_answer(
+    request: Request, user: CurrentUser, db: Db, now: Now, submission: Submitted
+) -> Response:
+    outcome = submission.outcome
+    if isinstance(outcome, Saved) or outcome in (SaveError.ALREADY_DONE, SaveError.NO_QUESTION):
         return RedirectResponse("/today", status_code=303)
-    if result is Refusal.OVER_QUOTA:
-        error = _quota_message(request.app.state.storage_plan)
-    else:
-        error = _MESSAGES[result]
     today = TodayService(db, user, now).get()
-    return _form(request, db, user, today, text, error, 400)
+    return _form(request, db, user, today, submission.text, _message(request, outcome), 400)
+
+
+@router.post("/api/answers", dependencies=[Depends(limit_by_address(SAVES))])
+def save_answer_api(request: Request, submission: Submitted) -> Response:
+    """The page script's save: 204 when kept, otherwise the error shape with the reason."""
+    outcome = submission.outcome
+    if isinstance(outcome, Saved):
+        return Response(status_code=204)
+    if outcome in _CONTENT_ERRORS:
+        return error_response(400, ErrorKind.VALIDATION, message=_message(request, outcome))
+    return error_response(409, ErrorKind.CONFLICT, message=_message(request, outcome))

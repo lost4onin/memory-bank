@@ -178,3 +178,31 @@ def test_an_answer_sent_after_midnight_keeps_its_words(client: TestClient, db: S
     assert "day ended before your answer arrived" in response.text
     assert "Biscuit</textarea>" in response.text
     assert db.scalar(select(func.count()).select_from(Answer)) == 0
+
+
+def test_the_page_script_saves_through_the_api(client: TestClient, db: Session) -> None:
+    fields = answer_fields(client.get("/answer").text)
+    assert client.post("/api/answers", data={"text": "Biscuit", **fields}).status_code == 204
+    assert client.post("/api/answers", data={"text": "Biscuit", **fields}).status_code == 204
+    assert db.scalar(select(func.count()).select_from(Answer)) == 1
+
+
+def test_the_api_says_why_an_answer_was_refused(client: TestClient) -> None:
+    fields = answer_fields(client.get("/answer").text)
+    empty = client.post("/api/answers", data={"text": " ", **fields})
+    assert empty.status_code == 400
+    assert empty.json()["error"]["message"] == "Write something or add a photo first."
+    passed = {**fields, "assignment_id": str(int(fields["assignment_id"]) + 1000)}
+    late = client.post("/api/answers", data={"text": "Biscuit", **passed})
+    assert late.status_code == 409
+    assert late.json()["error"]["kind"] == "conflict"
+    assert "day ended" in late.json()["error"]["message"]
+
+
+def test_the_api_refuses_a_second_answer_for_the_day(client: TestClient) -> None:
+    fields = answer_fields(client.get("/answer").text)
+    client.post("/api/answers", data={"text": "Biscuit", **fields})
+    other = {**fields, "client_key": str(uuid.uuid4())}
+    response = client.post("/api/answers", data={"text": "Rex", **other})
+    assert response.status_code == 409
+    assert "already has an answer" in response.json()["error"]["message"]
