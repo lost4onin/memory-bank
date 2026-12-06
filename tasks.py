@@ -20,6 +20,7 @@ TASKS: dict[str, list[list[str]]] = {
         ]
     ],
     "audit": [[PY, "-m", "pip_audit", "-r", "requirements.txt"]],
+    "vapid": [[PY, "-m", "memory_bank.push.keys"]],
     "migrate": [[PY, "-m", "alembic", "upgrade", "head"], [PY, "-m", "memory_bank.questions.sync"]],
     "dev": [[PY, "-m", "uvicorn", "memory_bank.main:app", "--reload"]],
 }
