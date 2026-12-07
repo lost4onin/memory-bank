@@ -12,7 +12,12 @@
   <summary class="btn btn-secondary">Open today's question</summary>
   <span class="chip">{{ tone_label }}</span>
   <div class="mascot-stage">{{ m.art(mascot, 96, 120) }}</div>
+  {% if today.tone == "horror" and " " in today.text %}
+  {% set head, last = today.text.rsplit(" ", 1) %}
+  <h1 class="question" id="question" tabindex="-1">{{ head }} <span class="glitch">{{ last }}</span></h1>
+  {% else %}
   <h1 class="question" id="question" tabindex="-1">{{ today.text }}</h1>
+  {% endif %}
   {% if today.answered %}
   <p class="notice" role="status">Answered. Kept until {{ today.kept_until.strftime("%d %B %Y") }}, then deleted.</p>
   {% elif today.skipped %}
@@ -46,4 +51,5 @@
 {% endif %}
 {{ m.footer(mascot) }}
 <script type="module" src="/static/outbox-page.mjs"></script>
+<script type="module" src="/static/reveal.mjs"></script>
 {% endblock %}

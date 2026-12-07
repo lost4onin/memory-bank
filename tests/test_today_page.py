@@ -53,7 +53,7 @@ def test_signed_in_visitors_skip_the_landing_page(client: TestClient) -> None:
 
 def test_today_shows_the_question_as_text(client: TestClient) -> None:
     page = client.get("/today").text
-    assert "Is &lt;b&gt;this&lt;/b&gt; bold?" in page
+    assert 'Is &lt;b&gt;this&lt;/b&gt; <span class="glitch">bold?</span>' in page
     assert "Unsettling" in page
     assert '<details class="sealed" >' in page
 
@@ -131,3 +131,25 @@ def test_the_offline_outbox_is_tagged_with_its_owner(client: TestClient, db: Ses
     assert f'data-csrf="{client.cookies["csrf"]}"' in today
     assert "/static/outbox-page.mjs" in today
     assert f'data-owner="{ada.id}"' in client.get("/answer").text
+
+
+def test_only_unsettling_questions_get_a_glitching_word(
+    settings: Settings, engine: Engine, db: Session
+) -> None:
+    db.add(
+        Question(
+            text="What are you most grateful for?",
+            tone=Tone.SINCERE,
+            source=QuestionSource.SEED,
+            status=QuestionStatus.ACTIVE,
+            created_at=datetime(2026, 1, 1, tzinfo=UTC),
+        )
+    )
+    db.commit()
+    page = signed_in(create_app(settings)).get("/today").text
+    assert "What are you most grateful for?</h1>" in page
+    assert 'class="glitch"' not in page
+
+
+def test_today_loads_the_reveal_script(client: TestClient) -> None:
+    assert '<script type="module" src="/static/reveal.mjs"></script>' in client.get("/today").text

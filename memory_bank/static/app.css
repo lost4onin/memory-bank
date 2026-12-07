@@ -38,6 +38,10 @@ body { margin: 0; padding: 12px; background: var(--page); color: var(--body); fo
 .sealed > summary { list-style: none; margin: 24px 0; }
 .sealed > summary::-webkit-details-marker { display: none; }
 .sealed[open] > summary { display: none; }
+.revealed .question { animation: stamp 300ms ease-out; }
+.revealed .glitch { animation: glitch 420ms steps(3, end) 300ms; }
+@keyframes stamp { from { transform: scale(1.06); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes glitch { from { text-shadow: 3px 3px 0 var(--page), -3px -3px 0 var(--ink); } to { text-shadow: none; } }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .box-input { width: 100%; min-height: 200px; border: 3px solid var(--ink); border-radius: 18px; padding: 14px 16px; font: 500 16px/1.5 var(--text); background: var(--white); color: var(--ink); resize: vertical; }
