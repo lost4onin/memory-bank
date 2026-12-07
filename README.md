@@ -3,6 +3,8 @@
 One question a day (sincere, funny or quietly unsettling). Answer with words or
 a photo; it is kept, private, for a year. Repo name: `memory-bank`.
 
+Design decisions live in [docs/adr](docs/adr); the plan is in [ROADMAP.md](ROADMAP.md).
+
 ## Run locally
 
 Python 3.12+.
