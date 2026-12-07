@@ -48,14 +48,14 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [x] S28 part one: VAPID key script, subscriptions (push services only, keys sealed), Settings switch with the iPhone note and blocked state, `/sw.js`
 - [x] S28 rest: `PushSender` port, pywebpush adapter (10 s timeout), reminder step first in the daily job: one retry, three failures in a row hold the rest, gone subscriptions forgotten
 - [ ] S30 rest: PWA manifest (needs the home-screen icon decision)
-- [ ] S31 design pass (self-hosted fonts, streak pill, reveal motion, all states), S31c the 360px look itself (gallery route is built)
-- [ ] S32 docs, ADRs, deploy notes
+- [x] S31 design pass: self-hosted fonts, stamp reveal with focus, one glitching word on unsettling questions, press and busy states, broken-mascot fallback, session-expired notice, landing encryption line
+- [ ] S31 rest: streak pill (needs the streak definition), the 360px look checked in a browser (gallery route is built)
+- [x] S32 README deploy notes, five ADRs (`docs/adr`), Vercel entrypoint in `pyproject.toml`, Python pinned; CI and `pip-audit` were already in
 - [ ] SZ final review and fixes (S33)
 
 ## Next up
 
-S10 GitHub OAuth as soon as the OAuth app exists (then remove the dev sign-in). Until then:
-S31 design pass (self-hosted fonts, reveal motion, all states, 360px check), then S32 docs and ADRs.
-The S30 manifest waits for the home-screen icon decision (iPhone reminders need it too).
-The Vercel Blob adapter waits for a private Blob store token; photos live in Postgres until then.
-The streak pill waits for a decision on what counts as a streak.
+S10 GitHub OAuth as soon as the OAuth app exists (then remove the dev sign-in), S11 Google after it.
+Then the 360px browser check of every screen and the 15 mascots, and SZ (final review).
+Waiting on decisions: the streak pill (what counts), the S30 manifest (home-screen icon), the Vercel Blob
+adapter (token, or keep photos in Postgres), S27 (LLM key).
