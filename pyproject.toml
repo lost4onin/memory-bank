@@ -5,6 +5,9 @@ description = "One question a day, kept for a year."
 requires-python = ">=3.12"
 license = "MIT"
 
+[tool.vercel]
+entrypoint = "memory_bank.main:app"
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"

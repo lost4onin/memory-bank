@@ -30,3 +30,13 @@ The answer page shrinks a photo in the browser first (`static/compress.mjs`, tes
 
 Reminders use web push. `python tasks.py vapid` prints a fresh VAPID key pair as env lines; without
 them (and `VAPID_SUBJECT`) Settings says reminders are off. Each browser opts in from Settings (worker at `/sw.js`).
+
+## Deploy
+
+Vercel Hobby, Python 3.12 (`.python-version`); Vercel finds the app through `[tool.vercel]` in `pyproject.toml`.
+
+1. Import the repo in Vercel, then add Neon from the Vercel Marketplace (it sets `DATABASE_URL`).
+2. Set `ENVIRONMENT=production`, `SESSION_SECRET`, `ENCRYPTION_MASTER_KEY`, `CRON_SECRET`, and the
+   three `VAPID_*` values for reminders (`.env.example` says how to make each).
+3. Run `python tasks.py migrate` once with the production `DATABASE_URL`, and again after a release
+   that adds a migration.
