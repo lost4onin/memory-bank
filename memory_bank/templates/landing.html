@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% import "_mascot.html" as m %}
-{% block header_end %}{% endblock %}
+{% block header_end %}<a class="menu-link" href="#sign-in">Sign in</a>{% endblock %}
 {% block main %}
+{% if expired %}<p class="notice" role="status">Your session ended. Sign in again to pick up where you left off.</p>{% endif %}
 <div class="mascot-stage">{{ m.art(mascot, 170, 212) }}</div>
 <h1 class="headline">{{ mascot.big }}</h1>
 {{ m.footer(mascot) }}
+<section id="sign-in" class="section">
 {% if dev_login %}
 <form method="post" action="/dev/login" class="stack">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
@@ -15,5 +17,8 @@
 {% else %}
 <p class="notice">Sign-in opens soon.</p>
 {% endif %}
+</section>
+<p class="section">Your answers are encrypted at rest. That is not end-to-end: the server still reads them
+while it serves them to you. Each one is deleted after a year.</p>
 <p class="quiet"><a class="btn-text" href="/privacy">What we keep, and for how long</a></p>
 {% endblock %}

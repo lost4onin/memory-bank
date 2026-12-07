@@ -1,4 +1,5 @@
-"""The signed-out front door. Signed-in visitors go straight to Today."""
+"""The signed-out front door. Signed-in visitors go straight to Today; a stale cookie is
+explained once and cleared."""
 
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
@@ -12,10 +13,19 @@ router = APIRouter()
 @router.get("/")
 def landing(request: Request, now: Now) -> Response:
     state = request.app.state
-    if state.session_store.user_for(state.session_cookie.read(request)) is not None:
+    presented = state.session_cookie.read(request)
+    if state.session_store.user_for(presented) is not None:
         return RedirectResponse("/today", status_code=303)
-    return templates.TemplateResponse(
+    expired = bool(presented)
+    response = templates.TemplateResponse(
         request,
         "landing.html",
-        {"dev_login": state.development, "mascot": mascot(request, now.date(), None)},
+        {
+            "dev_login": state.development,
+            "mascot": mascot(request, now.date(), None),
+            "expired": expired,
+        },
     )
+    if expired:
+        state.session_cookie.clear(response)
+    return response

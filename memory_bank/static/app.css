@@ -52,7 +52,8 @@ body { margin: 0; padding: 12px; background: var(--page); color: var(--body); fo
 .mascot-stage { display: flex; justify-content: center; margin: 8px 0; }
 .mascot { display: block; max-width: 100%; height: auto; }
 .mascot[hidden] { display: none; }
-.footer-line { font: 15px var(--display); color: var(--ink); text-align: center; margin-top: 28px; }
+.footer-line { display: flex; align-items: center; justify-content: center; gap: 8px; font: 15px var(--display); color: var(--ink); text-align: center; margin-top: 28px; }
+.footer-icon { flex: none; fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
 .page-title { font: 30px var(--display); color: var(--ink); margin: 0 0 16px; }
 .month { margin-bottom: 24px; }
 .entry { border: 3px solid var(--ink); border-radius: 18px; background: var(--white); padding: 12px 16px; margin: 12px 0; }
