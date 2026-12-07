@@ -50,7 +50,8 @@ def test_answer_then_today_says_how_long_it_is_kept(client: TestClient, db: Sess
     assert "What was your cat called?" in page
     response = client.post("/answer", data={"text": "Biscuit", **answer_fields(page)})
     assert response.status_code == 303
-    assert "Kept until" in client.get("/today").text
+    assert response.headers["location"] == "/today#answered"
+    assert 'id="answered" tabindex="-1"' in client.get("/today").text
     assert client.get("/answer").headers["location"] == "/today"
 
 

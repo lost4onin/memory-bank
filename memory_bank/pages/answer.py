@@ -124,7 +124,9 @@ def save_answer(
     request: Request, user: CurrentUser, db: Db, now: Now, submission: Submitted
 ) -> Response:
     outcome = submission.outcome
-    if isinstance(outcome, Saved) or outcome in (SaveError.ALREADY_DONE, SaveError.NO_QUESTION):
+    if isinstance(outcome, Saved):
+        return RedirectResponse("/today#answered", status_code=303)
+    if outcome in (SaveError.ALREADY_DONE, SaveError.NO_QUESTION):
         return RedirectResponse("/today", status_code=303)
     today = TodayService(db, user, now).get()
     return _form(request, db, user, today, submission.text, _message(request, outcome), 400)

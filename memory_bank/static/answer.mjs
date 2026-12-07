@@ -1,6 +1,7 @@
 // The answer page: keep a draft on this phone, count characters, shrink a chosen photo and
 // save without leaving the page, so a failed save loses nothing. Without this script the
 // form still posts as it is; the photo just goes unshrunk.
+import { setBusy } from "./busy.mjs";
 import { compress, formatSize } from "./compress.mjs";
 import { counter, forget, forgetOthers, keep, restore } from "./draft.mjs";
 import { openOutboxOrNull } from "./idb.mjs";
@@ -102,21 +103,23 @@ function showError(form, message) {
 
 async function save(form, storage, key) {
   const button = form.querySelector("button[type=submit]");
-  button.disabled = true;
+  setBusy(button, true);
   const token = form.elements.namedItem("csrf_token").value;
   const result = await sendAnswer(window.fetch.bind(window), new FormData(form), token);
   if (result.outcome === "saved") {
     if (storage) forget(storage, key);
-    window.location.assign("/today");
+    window.location.assign("/today#answered");
     return;
   }
   if (result.outcome !== "refused" && (await queue(form))) {
     if (storage) forget(storage, key);
+    setBusy(button, false);
+    button.disabled = true;
     showError(form, QUEUED);
     window.addEventListener("online", () => window.location.assign("/today"));
     return;
   }
-  button.disabled = false;
+  setBusy(button, false);
   if (result.outcome === "offline") showError(form, OFFLINE);
   else showError(form, result.reason || LATER);
 }

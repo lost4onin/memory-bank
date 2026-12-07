@@ -33,6 +33,9 @@ body { margin: 0; padding: 12px; background: var(--page); color: var(--body); fo
 .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; border: 3px solid var(--ink); border-radius: 999px; font: 800 16px var(--text); text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; text-decoration: none; }
 .btn-primary { background: var(--ink); color: var(--white); box-shadow: 4px 4px 0 var(--page); }
 .btn-secondary { background: var(--card); color: var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+.btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--page); }
+.btn-secondary:active:not(:disabled) { box-shadow: 2px 2px 0 var(--ink); }
+.btn:disabled { cursor: progress; opacity: 0.7; box-shadow: none; }
 .btn-text { min-height: 44px; background: none; border: 0; color: var(--ink); font: 800 14px var(--text); text-decoration: underline; cursor: pointer; }
 .pill-input { min-height: 48px; border: 3px solid var(--ink); border-radius: 999px; padding: 0 18px; font: 500 16px var(--text); background: var(--white); color: var(--ink); }
 .sealed > summary { list-style: none; margin: 24px 0; }
