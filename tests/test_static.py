@@ -21,3 +21,8 @@ def test_every_file_the_stylesheet_names_is_served(settings: Settings, engine: E
 def test_the_display_face_is_preloaded(settings: Settings, engine: Engine) -> None:
     page = browser(create_app(settings)).get("/").text
     assert '<link rel="preload" href="/static/fonts/alfa-slab-one-latin-400-normal.woff2"' in page
+
+
+def test_every_page_can_hide_a_broken_mascot(settings: Settings, engine: Engine) -> None:
+    page = browser(create_app(settings)).get("/").text
+    assert '<script type="module" src="/static/mascot.mjs"></script>' in page
