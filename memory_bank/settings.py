@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     # Who push services can contact about this app: a mailto: or https: address.
     vapid_subject: str | None = Field(default=None, pattern=r"^(mailto:|https://)\S+$")
 
+    # Google sign-in (OAuth web client). Both or neither; unset hides the Google button.
+    google_client_id: str | None = None
+    google_client_secret: SecretStr | None = None
     # LLM question top-up, the same provider and names as excuse-generator. All three or none.
     llm_base_url: str | None = Field(default=None, pattern=r"^https://\S+$")
     llm_model: str | None = None
@@ -50,6 +53,8 @@ class Settings(BaseSettings):
         "vapid_public_key",
         "vapid_private_key",
         "vapid_subject",
+        "google_client_id",
+        "google_client_secret",
         "llm_base_url",
         "llm_model",
         "llm_api_key",
@@ -93,6 +98,8 @@ class Settings(BaseSettings):
             raise ValueError("VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are set together")
         if self.vapid_private_key is not None and self.vapid_subject is None:
             raise ValueError("VAPID_SUBJECT is required with the VAPID keys")
+        if (self.google_client_id is None) != (self.google_client_secret is None):
+            raise ValueError("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set together")
         llm = (self.llm_base_url, self.llm_model, self.llm_api_key)
         if any(v is None for v in llm) and any(v is not None for v in llm):
             raise ValueError("LLM_BASE_URL, LLM_MODEL and LLM_API_KEY are set together")

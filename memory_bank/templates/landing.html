@@ -2,11 +2,13 @@
 {% import "_mascot.html" as m %}
 {% block header_end %}<a class="menu-link" href="#sign-in">Sign in</a>{% endblock %}
 {% block main %}
+{% if signin_failed %}<p class="notice" role="alert">That sign-in did not go through. Try again.</p>{% endif %}
 {% if expired %}<p class="notice" role="status">Your session ended. Sign in again to pick up where you left off.</p>{% endif %}
 <div class="mascot-stage">{{ m.art(mascot, 170, 212) }}</div>
 <h1 class="headline">{{ mascot.big }}</h1>
 {{ m.footer(mascot) }}
-<section id="sign-in" class="section">
+<section id="sign-in" class="section stack">
+{% if google %}<a class="btn btn-primary" href="/auth/google">Continue with Google</a>{% endif %}
 {% if dev_login %}
 <form method="post" action="/dev/login" class="stack">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
@@ -14,7 +16,7 @@
   <input class="pill-input" id="name" name="name" required pattern="[a-z0-9-]{1,32}" autocomplete="off">
   <button class="btn btn-primary" type="submit">Sign in (development only)</button>
 </form>
-{% else %}
+{% elif not google %}
 <p class="notice">Sign-in opens soon.</p>
 {% endif %}
 </section>

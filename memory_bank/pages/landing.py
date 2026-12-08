@@ -11,7 +11,7 @@ router = APIRouter()
 
 
 @router.get("/")
-def landing(request: Request, now: Now) -> Response:
+def landing(request: Request, now: Now, signin: str = "") -> Response:
     state = request.app.state
     presented = state.session_cookie.read(request)
     if state.session_store.user_for(presented) is not None:
@@ -24,6 +24,8 @@ def landing(request: Request, now: Now) -> Response:
             "dev_login": state.development,
             "mascot": mascot(request, now.date(), None),
             "expired": expired,
+            "google": "google" in state.oauth_providers,
+            "signin_failed": signin == "failed",
         },
     )
     if expired:

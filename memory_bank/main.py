@@ -7,7 +7,8 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from memory_bank.auth import dev, web
+from memory_bank.auth import dev, signin, web
+from memory_bank.auth.oauth import GoogleProvider, OAuthProvider
 from memory_bank.auth.sessions import SessionStore
 from memory_bank.clock import SystemClock
 from memory_bank.crypto import EnvelopeCipher
@@ -68,6 +69,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.vapid_private_key is not None and settings.vapid_subject is not None
         else None
     )
+    providers: dict[str, OAuthProvider] = {}
+    if settings.google_client_id and settings.google_client_secret:
+        providers["google"] = GoogleProvider(
+            settings.google_client_id, settings.google_client_secret.get_secret_value()
+        )
+    app.state.oauth_providers = providers
     app.state.question_generator = (
         ChatCompletionsGenerator(
             settings.llm_base_url,
@@ -79,6 +86,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         else None
     )
     app.include_router(web.router)
+    app.include_router(signin.router)
     if app.state.development:
         app.include_router(dev.router)
     app.include_router(landing.router)
