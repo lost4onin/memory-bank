@@ -41,21 +41,24 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 ## To do
 
 - [ ] S10 GitHub OAuth login (needs OAuth app); sessions, rotation and logout are done
+- [ ] Email and password sign-in: hashed passwords, verification and reset mail through Resend (needs `RESEND_API_KEY` and a verified domain)
+- [ ] One account per verified email across Google, GitHub and password
 - [ ] S11 Google OAuth (needs OAuth client)
-- [ ] S19 rest: Vercel Blob private-store adapter (needs `BLOB_READ_WRITE_TOKEN`), then the blob retry job (S25)
+- [ ] S19 rest: Vercel Blob private-store adapter (chosen; live check needs `BLOB_READ_WRITE_TOKEN`), then the blob retry job (S25)
 - [x] S24 rest: reminders switch on Settings (with S28)
-- [ ] S27 LLM question top-up (needs LLM key)
+- [ ] S27 LLM question top-up (same provider and settings as excuse-generator)
 - [x] S28 part one: VAPID key script, subscriptions (push services only, keys sealed), Settings switch with the iPhone note and blocked state, `/sw.js`
 - [x] S28 rest: `PushSender` port, pywebpush adapter (10 s timeout), reminder step first in the daily job: one retry, three failures in a row hold the rest, gone subscriptions forgotten
 - [ ] S30 rest: PWA manifest (needs the home-screen icon decision)
 - [x] S31 design pass: self-hosted fonts, stamp reveal with focus, one glitching word on unsettling questions, press and busy states, broken-mascot fallback, session-expired notice, landing encryption line
-- [ ] S31 rest: streak pill (needs the streak definition), the 360px look checked in a browser (gallery route is built)
+- [x] S31 rest: every screen and the 15 mascots checked at 360px in a browser: no overflow, one broken title fixed
+- [ ] Streak pill (days answered in a row; a skip or a missed day resets it) opening a Streak screen: current, longest, days missed, a small calendar map
 - [x] S32 README deploy notes, five ADRs (`docs/adr`), Vercel entrypoint in `pyproject.toml`, Python pinned; CI and `pip-audit` were already in
 - [ ] SZ final review and fixes (S33)
 
 ## Next up
 
-S10 GitHub OAuth as soon as the OAuth app exists (then remove the dev sign-in), S11 Google after it.
-Then the 360px browser check of every screen and the 15 mascots, and SZ (final review).
-Waiting on decisions: the streak pill (what counts), the S30 manifest (home-screen icon), the Vercel Blob
-adapter (token, or keep photos in Postgres), S27 (LLM key).
+S27 LLM top-up, the streak pill and Streak screen, and the Vercel Blob adapter: none of them waits on anything.
+Sign-in (GitHub, Google, email and password) as soon as the OAuth apps and the Resend key exist; the dev
+sign-in goes when the first real one is live. Then SZ (final review).
+Waiting on: the home-screen icon for the S30 manifest.
