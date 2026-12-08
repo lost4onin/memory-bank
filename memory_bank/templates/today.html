@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% import "_mascot.html" as m %}
 {% block title %}Today · Cherish it{% endblock %}
+{% block header_middle %}{% include "_streak_pill.html" %}{% endblock %}
 {% block main %}
 <section id="outbox" class="stack" data-owner="{{ owner }}" data-csrf="{{ request.state.csrf_token }}" aria-live="polite" hidden></section>
 {% if today is none %}

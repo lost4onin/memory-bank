@@ -17,7 +17,7 @@ from memory_bank.errors import install_error_handlers
 from memory_bank.images.storage import DATABASE
 from memory_bank.images.store import DatabaseImageStore
 from memory_bank.logs import configure_logging, request_id_middleware
-from memory_bank.pages import answer, archive, cron, landing, reminders, today
+from memory_bank.pages import answer, archive, cron, landing, reminders, streak, today
 from memory_bank.pages import settings as settings_pages
 from memory_bank.push.sender import WebPushSender
 from memory_bank.questions.generator import ChatCompletionsGenerator
@@ -91,6 +91,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.include_router(dev.router)
     app.include_router(landing.router)
     app.include_router(today.router)
+    app.include_router(streak.router)
     app.include_router(answer.router)
     app.include_router(archive.router)
     app.include_router(settings_pages.router)

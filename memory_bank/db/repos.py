@@ -9,6 +9,7 @@ from sqlalchemy import delete, exists, select
 from memory_bank.db.models import Answer, Assignment, PushSubscription, Question, Report
 from memory_bank.db.scoped import UserScopedRepository
 from memory_bank.questions.picker import Seen
+from memory_bank.streak import Logged
 
 
 class Assignments(UserScopedRepository[Assignment]):
@@ -24,6 +25,19 @@ class Assignments(UserScopedRepository[Assignment]):
             .where(Assignment.user_id == self._user_id)
         )
         return [Seen(question_id=q, tone=t, assigned_on=d) for q, t, d in rows]
+
+    def log(self, since: date) -> list[Logged]:
+        rows = self._session.execute(
+            select(Assignment.assigned_on, Assignment.skipped_at, Answer.id)
+            .outerjoin(
+                Answer,
+                (Answer.assignment_id == Assignment.id) & (Answer.user_id == self._user_id),
+            )
+            .where(Assignment.user_id == self._user_id, Assignment.assigned_on >= since)
+        )
+        return [
+            Logged(day, answer is not None, skipped is not None) for day, skipped, answer in rows
+        ]
 
     def add(self, question_id: int, day: date) -> Assignment:
         row = Assignment(user_id=self._user_id, question_id=question_id, assigned_on=day)

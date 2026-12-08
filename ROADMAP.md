@@ -52,13 +52,13 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [ ] S30 rest: PWA manifest (needs the home-screen icon decision)
 - [x] S31 design pass: self-hosted fonts, stamp reveal with focus, one glitching word on unsettling questions, press and busy states, broken-mascot fallback, session-expired notice, landing encryption line
 - [x] S31 rest: every screen and the 15 mascots checked at 360px in a browser: no overflow, one broken title fixed
-- [ ] Streak pill (days answered in a row; a skip or a missed day resets it) opening a Streak screen: current, longest, days missed, a small calendar map
+- [x] Streak pill on Today (days answered in a row; a skip or a missed day resets it) opening `/streak`: current, longest, days missed over the past year, a 12-week map; Menu links to it
 - [x] S32 README deploy notes, five ADRs (`docs/adr`), Vercel entrypoint in `pyproject.toml`, Python pinned; CI and `pip-audit` were already in
 - [ ] SZ final review and fixes (S33)
 
 ## Next up
 
-The streak pill and Streak screen, and the Vercel Blob adapter: none of them waits on anything.
+The Vercel Blob adapter next (live check waits on `BLOB_READ_WRITE_TOKEN`).
 Sign-in by GitHub and by email and password as soon as the OAuth apps and the Resend key exist; the dev
 sign-in goes when the first real one is live. Then SZ (final review).
 Waiting on: the home-screen icon for the S30 manifest.

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Streak · Cherish it{% endblock %}
+{% set names = {"answered": "answered", "skipped": "skipped", "missed": "missed", "open": "still open", "blank": ""} %}
+{% block main %}
+<h1 class="page-title">Streak</h1>
+<p class="streak-now"><span class="streak-number">{{ streak.current }}</span>
+  {{ "day" if streak.current == 1 else "days" }} answered in a row</p>
+<p class="quiet">A skip or a day without an answer starts it again from zero.</p>
+<dl class="streak-stats">
+  <div><dt class="label">Longest</dt><dd>{{ streak.longest }}</dd></div>
+  <div><dt class="label">Days missed</dt><dd>{{ streak.missed }}</dd></div>
+</dl>
+<p class="quiet">Both counted over the past year, since you joined.</p>
+<section class="section" aria-labelledby="map-title">
+  <h2 class="label" id="map-title">Last 12 weeks</h2>
+  <div class="streak-map">
+    <ol class="streak-days" aria-hidden="true">{% for d in ["M", "T", "W", "T", "F", "S", "S"] %}<li>{{ d }}</li>{% endfor %}</ol>
+    <ol class="streak-grid">
+    {% for week in streak.weeks %}{% for cell in week %}
+      <li class="day day-{{ cell.status }}"{% if cell.status != "blank" %} title="{{ cell.day.strftime('%a %d %b') }}: {{ names[cell.status] }}"{% endif %}>
+        {% if cell.status != "blank" %}<span class="visually-hidden">{{ cell.day.strftime("%A %d %B") }}: {{ names[cell.status] }}</span>{% endif %}
+      </li>
+    {% endfor %}{% endfor %}
+    </ol>
+  </div>
+  <ul class="streak-legend">
+    <li><span class="day day-answered"></span>Answered</li>
+    <li><span class="day day-skipped"></span>Skipped</li>
+    <li><span class="day day-missed"></span>Missed</li>
+    <li><span class="day day-open"></span>Today, still open</li>
+  </ul>
+</section>
+{% endblock %}
