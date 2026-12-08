@@ -91,3 +91,7 @@ def test_production_requires_a_cron_secret() -> None:
             session_secret=SecretStr("x" * 32),
             encryption_master_key=SecretStr(KEY),
         )
+
+
+def test_the_suite_never_reads_the_local_env_file() -> None:
+    assert Settings.model_config["env_file"] is None

@@ -11,6 +11,9 @@ from memory_bank.db.engine import make_engine, make_session_factory
 from memory_bank.settings import Settings
 
 ROOT = Path(__file__).resolve().parent.parent
+# Importing `memory_bank.main` builds the app from Settings(); a developer's .env.local (real
+# database, push keys) must never reach the suite, so the file is switched off for the session.
+Settings.model_config["env_file"] = None
 
 
 def pytest_configure(config: pytest.Config) -> None:
