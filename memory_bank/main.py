@@ -19,6 +19,7 @@ from memory_bank.logs import configure_logging, request_id_middleware
 from memory_bank.pages import answer, archive, cron, landing, reminders, today
 from memory_bank.pages import settings as settings_pages
 from memory_bank.push.sender import WebPushSender
+from memory_bank.questions.generator import ChatCompletionsGenerator
 from memory_bank.security.csrf import install_csrf
 from memory_bank.security.headers import security_headers
 from memory_bank.security.ratelimit import AddressGuard, SqlRateLimiter
@@ -65,6 +66,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.push_sender = (
         WebPushSender(settings.vapid_private_key.get_secret_value(), settings.vapid_subject)
         if settings.vapid_private_key is not None and settings.vapid_subject is not None
+        else None
+    )
+    app.state.question_generator = (
+        ChatCompletionsGenerator(
+            settings.llm_base_url,
+            settings.llm_model,
+            settings.llm_api_key.get_secret_value(),
+            settings.llm_reasoning_effort,
+        )
+        if settings.llm_base_url and settings.llm_model and settings.llm_api_key
         else None
     )
     app.include_router(web.router)

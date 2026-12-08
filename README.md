@@ -33,6 +33,9 @@ The answer page shrinks a photo in the browser first (`static/compress.mjs`, tes
 Reminders use web push. `python tasks.py vapid` prints a fresh VAPID key pair as env lines; without
 them (and `VAPID_SUBJECT`) Settings says reminders are off. Each browser opts in from Settings (worker at `/sw.js`).
 
+With the `LLM_*` values (as in excuse-generator) the daily job adds up to 9 checked questions a day
+until each tone has 150; without them the seed bank carries on alone.
+
 ## Deploy
 
 Vercel Hobby, Python 3.12 (`.python-version`); Vercel finds the app through `[tool.vercel]` in `pyproject.toml`.

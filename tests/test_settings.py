@@ -95,3 +95,25 @@ def test_production_requires_a_cron_secret() -> None:
 
 def test_the_suite_never_reads_the_local_env_file() -> None:
     assert Settings.model_config["env_file"] is None
+
+
+LLM = {"llm_base_url": "https://llm.example/v1", "llm_model": "m", "llm_api_key": "sk-test"}
+
+
+@pytest.mark.parametrize("missing", list(LLM))
+def test_the_llm_settings_come_as_a_set(missing: str) -> None:
+    partial = {name: value for name, value in LLM.items() if name != missing}
+    with pytest.raises(ValidationError, match="set together"):
+        Settings(_env_file=None, **partial)  # type: ignore[call-arg, arg-type]
+
+
+def test_the_llm_is_only_reached_over_https() -> None:
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, **(LLM | {"llm_base_url": "http://llm.example/v1"}))  # type: ignore[call-arg, arg-type]
+
+
+def test_the_app_wires_a_question_generator_only_when_the_llm_is_set() -> None:
+    blank = {name: "" for name in LLM}
+    assert create_app(Settings(_env_file=None, **blank)).state.question_generator is None  # type: ignore[call-arg, arg-type]
+    wired = create_app(Settings(_env_file=None, **LLM, llm_reasoning_effort="low"))  # type: ignore[call-arg, arg-type]
+    assert wired.state.question_generator is not None

@@ -8,6 +8,8 @@ from typing import Literal
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from memory_bank.questions.generator import ReasoningEffort
+
 Environment = Literal["development", "test", "production"]
 
 
@@ -38,7 +40,22 @@ class Settings(BaseSettings):
     # Who push services can contact about this app: a mailto: or https: address.
     vapid_subject: str | None = Field(default=None, pattern=r"^(mailto:|https://)\S+$")
 
-    @field_validator("vapid_public_key", "vapid_private_key", "vapid_subject", mode="before")
+    # LLM question top-up, the same provider and names as excuse-generator. All three or none.
+    llm_base_url: str | None = Field(default=None, pattern=r"^https://\S+$")
+    llm_model: str | None = None
+    llm_api_key: SecretStr | None = None
+    llm_reasoning_effort: ReasoningEffort | None = None
+
+    @field_validator(
+        "vapid_public_key",
+        "vapid_private_key",
+        "vapid_subject",
+        "llm_base_url",
+        "llm_model",
+        "llm_api_key",
+        "llm_reasoning_effort",
+        mode="before",
+    )
     @classmethod
     def _blank_is_unset(cls, value: object) -> object:
         return value or None
@@ -76,6 +93,9 @@ class Settings(BaseSettings):
             raise ValueError("VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are set together")
         if self.vapid_private_key is not None and self.vapid_subject is None:
             raise ValueError("VAPID_SUBJECT is required with the VAPID keys")
+        llm = (self.llm_base_url, self.llm_model, self.llm_api_key)
+        if any(v is None for v in llm) and any(v is not None for v in llm):
+            raise ValueError("LLM_BASE_URL, LLM_MODEL and LLM_API_KEY are set together")
         return self
 
     @property

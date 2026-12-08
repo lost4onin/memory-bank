@@ -6,6 +6,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from functools import partial
 
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session, sessionmaker
@@ -17,6 +18,8 @@ from memory_bank.images.storage import StoragePlan, UsageLedger
 from memory_bank.images.store import ImageStore
 from memory_bank.push.daily import send_reminders
 from memory_bank.push.sender import PushSender
+from memory_bank.questions.generator import QuestionGenerator
+from memory_bank.questions.topup import refill_pool
 
 log = logging.getLogger(__name__)
 
@@ -77,15 +80,22 @@ def daily_steps(
     plan: StoragePlan,
     cipher: EnvelopeCipher,
     push: PushSender | None,
+    generator: QuestionGenerator | None,
 ) -> dict[str, Step]:
-    """Reminders go first, while the day is young; without a push sender there are none."""
+    """Reminders go first, while the day is young; without a push sender there are none.
+    The LLM refill goes last, so a slow provider never holds up the clean-up."""
     reminders = {} if push is None else {"send_reminders": send_reminders(push, cipher)}
-    return reminders | {
-        "purge_photos": purge_expired_photos(image_store, plan),
-        "purge_answers": purge_expired_answers,
-        "purge_rate_limits": purge_rate_limits,
-        "report_storage": report_storage(plan),
-    }
+    refill = {} if generator is None else {"refill_questions": partial(refill_pool, generator)}
+    return (
+        reminders
+        | {
+            "purge_photos": purge_expired_photos(image_store, plan),
+            "purge_answers": purge_expired_answers,
+            "purge_rate_limits": purge_rate_limits,
+            "report_storage": report_storage(plan),
+        }
+        | refill
+    )
 
 
 @dataclass(frozen=True)

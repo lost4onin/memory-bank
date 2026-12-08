@@ -46,7 +46,7 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [ ] S11 Google OAuth (needs OAuth client)
 - [ ] S19 rest: Vercel Blob private-store adapter (chosen; live check needs `BLOB_READ_WRITE_TOKEN`), then the blob retry job (S25)
 - [x] S24 rest: reminders switch on Settings (with S28)
-- [ ] S27 LLM question top-up (same provider and settings as excuse-generator)
+- [x] S27 LLM question top-up: `QuestionGenerator` port, chat-completions adapter (20 s read timeout, one retry), daily refill of up to 3 checked questions per tone until each has 150
 - [x] S28 part one: VAPID key script, subscriptions (push services only, keys sealed), Settings switch with the iPhone note and blocked state, `/sw.js`
 - [x] S28 rest: `PushSender` port, pywebpush adapter (10 s timeout), reminder step first in the daily job: one retry, three failures in a row hold the rest, gone subscriptions forgotten
 - [ ] S30 rest: PWA manifest (needs the home-screen icon decision)
@@ -58,7 +58,7 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 
 ## Next up
 
-S27 LLM top-up, the streak pill and Streak screen, and the Vercel Blob adapter: none of them waits on anything.
+The streak pill and Streak screen, and the Vercel Blob adapter: none of them waits on anything.
 Sign-in (GitHub, Google, email and password) as soon as the OAuth apps and the Resend key exist; the dev
 sign-in goes when the first real one is live. Then SZ (final review).
 Waiting on: the home-screen icon for the S30 manifest.

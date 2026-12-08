@@ -136,6 +136,6 @@ def test_a_success_resets_the_failure_count(db: Session) -> None:
 
 
 def test_reminders_join_the_daily_job_only_with_a_sender() -> None:
-    assert "send_reminders" not in daily_steps(DatabaseImageStore, DATABASE, CIPHER, None)
-    steps = daily_steps(DatabaseImageStore, DATABASE, CIPHER, FakeSender())
+    assert "send_reminders" not in daily_steps(DatabaseImageStore, DATABASE, CIPHER, None, None)
+    steps = daily_steps(DatabaseImageStore, DATABASE, CIPHER, FakeSender(), None)
     assert next(iter(steps)) == "send_reminders"
