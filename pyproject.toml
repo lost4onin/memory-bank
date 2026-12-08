@@ -4,6 +4,21 @@ version = "0.1.0"
 description = "One question a day, kept for a year."
 requires-python = ">=3.12"
 license = "MIT"
+# The same pins as requirements.txt (a test keeps them equal): Vercel may install from either file.
+dependencies = [
+    "fastapi==0.165.0",
+    "uvicorn==0.55.0",
+    "pydantic-settings==2.16.3",
+    "sqlalchemy==2.1.9",
+    "alembic==1.20.1",
+    "psycopg[binary]==3.3.9",
+    "cryptography==50.0.2",
+    "pydantic==2.14.4",
+    "pillow==13.0.0",
+    "jinja2==3.1.6",
+    "tzdata==2026.6",
+    "pywebpush==2.5.0",
+]
 
 [tool.vercel]
 entrypoint = "memory_bank.main:app"
