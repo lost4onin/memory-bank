@@ -90,6 +90,12 @@ class UsageLedger:
     def release(self, user_id: uuid.UUID, size: int, now: datetime) -> None:
         self._add(user_id, -size, -1, now)
 
+    def forget(self, user_id: uuid.UUID, now: datetime) -> None:
+        """The account is going: everything it held comes off the global total too."""
+        held = self.of_user(user_id)
+        if held != Usage(0, 0):
+            self._add(user_id, -held.bytes, -held.count, now)
+
     def _add(self, user_id: uuid.UUID, size: int, count: int, now: datetime) -> None:
         for scope, owner in ((str(user_id), user_id), (GLOBAL_SCOPE, None)):
             if not self._bump(scope, size, count, now):

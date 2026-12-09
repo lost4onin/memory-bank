@@ -86,11 +86,15 @@ def export(request: Request, user: CurrentUser, db: Db, now: Now, photos: PhotoD
 
 @router.post("/settings/delete")
 def delete(
-    request: Request, user: CurrentUser, db: Db, confirm: Annotated[str, Form(max_length=20)]
+    request: Request,
+    user: CurrentUser,
+    db: Db,
+    now: Now,
+    confirm: Annotated[str, Form(max_length=20)],
 ) -> Response:
     if confirm.strip().casefold() != CONFIRM:
         return RedirectResponse("/settings?confirm=wrong", status_code=303)
-    delete_account(db, user.id)
+    delete_account(db, UsageLedger(db, request.app.state.storage_plan), user.id, now)
     cookie: SessionCookie = request.app.state.session_cookie
     response = RedirectResponse("/", status_code=303)
     cookie.clear(response)

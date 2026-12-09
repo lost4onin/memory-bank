@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from memory_bank.archive import Entry
 from memory_bank.db.models import User
+from memory_bank.images.storage import UsageLedger
 
 
 def export_zip(
@@ -53,7 +54,9 @@ def export_zip(
     return buffer.getvalue()
 
 
-def delete_account(db: Session, user_id: uuid.UUID) -> None:
+def delete_account(db: Session, ledger: UsageLedger, user_id: uuid.UUID, now: datetime) -> None:
     """Hard delete in the caller's transaction. Every table of user data cascades
-    from `users`, so one statement removes all of it or none of it."""
+    from `users`, so one statement removes all of it or none of it; the photo space
+    it held goes back to everyone in the same transaction."""
+    ledger.forget(user_id, now)
     db.execute(delete(User).where(User.id == user_id))

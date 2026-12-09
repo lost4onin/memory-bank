@@ -20,6 +20,7 @@ from memory_bank.db.models import (
     SessionRow,
     User,
 )
+from memory_bank.images.storage import DATABASE, Usage, UsageLedger
 from memory_bank.main import create_app
 from memory_bank.questions.tones import Tone
 from memory_bank.settings import Settings
@@ -115,3 +116,27 @@ def test_deleting_the_account_removes_everything_and_only_that(
     assert _count(db, SessionRow) == 1
     assert bob.get("/settings").status_code == 200
     assert client.get("/settings").status_code == 401
+
+
+def test_a_deleted_account_gives_its_photo_space_back(
+    settings: Settings, engine: Engine, db: Session
+) -> None:
+    db.add(
+        Question(
+            text="Show me your shoes.",
+            tone=Tone.FUNNY,
+            source=QuestionSource.SEED,
+            status=QuestionStatus.ACTIVE,
+            created_at=datetime(2026, 1, 1, tzinfo=UTC),
+        )
+    )
+    db.commit()
+    client = signed_in(create_app(settings), "di")
+    raw = io.BytesIO()
+    Image.new("RGB", (640, 480), "olive").save(raw, "JPEG")
+    fields = answer_fields(client.get("/answer").text)
+    client.post("/answer", data=fields, files={"photo": ("o.jpg", raw.getvalue(), "image/jpeg")})
+    assert UsageLedger(db, DATABASE).overall().count == 1
+    client.post("/settings/delete", data={"confirm": "delete"})
+    db.expire_all()
+    assert UsageLedger(db, DATABASE).overall() == Usage(0, 0)
