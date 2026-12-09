@@ -45,7 +45,8 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [ ] One account per verified email across Google, GitHub and password
 - [x] S11 Google sign-in: `OAuthProvider` port, Authlib code flow with PKCE, ten-minute state cookie, rate-limited callback, account found or opened by Google id
 - [x] S19 rest: Vercel Blob private-store adapter (HTTP API v13, 10 s timeout, owner-prefixed pathnames), full-size plan, a store outage is 503 and never a lost answer; live check waits on `BLOB_READ_WRITE_TOKEN`
-- [ ] Blob trash: account deletion and a lost save race queue their blobs; the daily job deletes them and retries failures (S25)
+- [x] Image trash (migration 4): account deletion and a save that loses a race queue their photos; the daily job deletes 50 a run and keeps any the store refuses (S25)
+- [x] A deleted account gives its photo bytes back to the global budget
 - [x] S24 rest: reminders switch on Settings (with S28)
 - [x] S27 LLM question top-up: `QuestionGenerator` port, chat-completions adapter (20 s read timeout, one retry), daily refill of up to 3 checked questions per tone until each has 150
 - [x] S28 part one: VAPID key script, subscriptions (push services only, keys sealed), Settings switch with the iPhone note and blocked state, `/sw.js`

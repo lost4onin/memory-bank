@@ -7,12 +7,13 @@ import zipfile
 from collections.abc import Mapping, Sequence
 from datetime import datetime
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from memory_bank.archive import Entry
-from memory_bank.db.models import User
+from memory_bank.db.models import Answer, User
 from memory_bank.images.storage import UsageLedger
+from memory_bank.images.trash import throw_away
 
 
 def export_zip(
@@ -57,6 +58,11 @@ def export_zip(
 def delete_account(db: Session, ledger: UsageLedger, user_id: uuid.UUID, now: datetime) -> None:
     """Hard delete in the caller's transaction. Every table of user data cascades
     from `users`, so one statement removes all of it or none of it; the photo space
-    it held goes back to everyone in the same transaction."""
+    it held goes back to everyone in the same transaction. Its photos are queued for the
+    image store, which the transaction cannot reach."""
+    refs = db.scalars(
+        select(Answer.image_ref).where(Answer.user_id == user_id, Answer.image_ref.is_not(None))
+    ).all()
+    throw_away(db, user_id, [ref for ref in refs if ref is not None], now)
     ledger.forget(user_id, now)
     db.execute(delete(User).where(User.id == user_id))

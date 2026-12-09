@@ -160,6 +160,18 @@ class StoredImage(Base):
     created_at: Mapped[datetime] = _ts()
 
 
+class TrashedImage(Base):
+    """A photo whose answer or owner is gone but whose bytes may still sit in the image store.
+    No foreign key: the owner is usually deleted in the same transaction that queues it."""
+
+    __tablename__ = "image_trash"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    owner_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    ref: Mapped[str] = mapped_column(String(200))
+    queued_at: Mapped[datetime] = _ts()
+
+
 class PushSubscription(Base):
     __tablename__ = "push_subscriptions"
 

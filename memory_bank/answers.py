@@ -18,6 +18,7 @@ from memory_bank.images.photos import Photos
 from memory_bank.images.pipeline import Rejection
 from memory_bank.images.storage import Refusal
 from memory_bank.images.store import StoreUnavailable
+from memory_bank.images.trash import throw_away
 from memory_bank.today import TodayService
 
 RETENTION = timedelta(days=366)
@@ -81,15 +82,18 @@ class AnswerService:
             created_at=self._now,
             expires_at=self._now + RETENTION,
         )
+        ref: str | None = None
         try:
             with self._db.begin_nested():
                 if sealed is not None:
-                    ref = self._photos.keep(self._user.id, sealed, self._now)
-                    if isinstance(ref, StoreUnavailable):
-                        return ref
-                    answer.image_ref = ref
+                    kept = self._photos.keep(self._user.id, sealed, self._now)
+                    if isinstance(kept, StoreUnavailable):
+                        return kept
+                    ref = answer.image_ref = kept
                 self._db.add(answer)
-        except IntegrityError:  # a parallel save for the same day won; the photo rolls back too
+        except IntegrityError:  # a parallel save for the same day won; its charge rolled back
+            if ref is not None:  # but the store already has the bytes
+                throw_away(self._db, self._user.id, [ref], self._now)
             return SaveError.ALREADY_DONE
         return Saved(answer.id, answer.expires_at)
 

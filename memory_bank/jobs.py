@@ -17,6 +17,7 @@ from memory_bank.crypto import EnvelopeCipher
 from memory_bank.db.models import Answer, Assignment, JobRun, RateLimit
 from memory_bank.images.storage import StoragePlan, UsageLedger
 from memory_bank.images.store import ImageStore, StoreUnavailable
+from memory_bank.images.trash import empty_trash
 from memory_bank.push.daily import send_reminders
 from memory_bank.push.sender import PushSender
 from memory_bank.questions.generator import QuestionGenerator
@@ -106,6 +107,7 @@ def daily_steps(
         reminders
         | {
             "purge_photos": purge_expired_photos(image_store, plan),
+            "empty_trash": empty_trash(image_store),
             "purge_answers": purge_expired_answers,
             "purge_rate_limits": purge_rate_limits,
             "report_storage": report_storage(plan),
