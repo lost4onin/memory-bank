@@ -38,6 +38,14 @@ DATABASE = StoragePlan(
     global_budget=400 * MB,
 )
 
+# Photos in a private Vercel Blob store, at the spec's full size. Hobby includes 1 GB of Blob
+# storage (read 2026-12-09) and the store holds nothing else; uploads pause at 80% of it.
+BLOB = StoragePlan(
+    photo=PhotoLimits(long_edge=1280, target_bytes=250 * 1024, cap_bytes=400 * 1024),
+    user_quota=25 * MB,
+    global_budget=1024 * MB,
+)
+
 
 class Refusal(StrEnum):
     OVER_QUOTA = "over_quota"

@@ -3,7 +3,7 @@
 from datetime import timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from starlette.responses import Response
 
@@ -13,6 +13,7 @@ from memory_bank.archive import Archive
 from memory_bank.auth.web import SessionCookie
 from memory_bank.db.repos import Answers
 from memory_bank.images.storage import MB, StoragePlan, UsageLedger
+from memory_bank.images.store import StoreUnavailable
 from memory_bank.pages.deps import CurrentUser, Db, Now, PhotoDesk, templates
 from memory_bank.push.subscriptions import REMINDER_TIME_UTC
 from memory_bank.questions.tones import ToneSetting
@@ -69,6 +70,8 @@ def export(request: Request, user: CurrentUser, db: Db, now: Now, photos: PhotoD
     for entry in entries:
         ref = None if entry.answer_id is None else answers.photo_ref(entry.answer_id, now)
         data = None if ref is None else photos.open(user.id, ref)
+        if isinstance(data, StoreUnavailable):  # half an export would look complete
+            raise HTTPException(503)
         if entry.answer_id is not None and data is not None:
             kept[entry.answer_id] = data
     return Response(

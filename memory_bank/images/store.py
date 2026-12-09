@@ -1,7 +1,9 @@
 """Where photos live. Callers hand over bytes that are already encrypted and get back a
-reference; every read and delete names the owner, so one user can never reach another's photo."""
+reference; every read and delete names the owner, so one user can never reach another's photo.
+A backend that does not answer says so with `StoreUnavailable` instead of raising."""
 
 import uuid
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
@@ -11,12 +13,17 @@ from memory_bank.db.models import StoredImage
 from memory_bank.db.scoped import UserScopedRepository
 
 
+@dataclass(frozen=True)
+class StoreUnavailable:
+    """Nothing was stored, read or deleted; the same call may work later."""
+
+
 class ImageStore(Protocol):
-    def put(self, user_id: uuid.UUID, data: bytes, now: datetime) -> str: ...
+    def put(self, user_id: uuid.UUID, data: bytes, now: datetime) -> str | StoreUnavailable: ...
 
-    def get(self, user_id: uuid.UUID, ref: str) -> bytes | None: ...
+    def get(self, user_id: uuid.UUID, ref: str) -> bytes | StoreUnavailable | None: ...
 
-    def delete(self, user_id: uuid.UUID, ref: str) -> None: ...
+    def delete(self, user_id: uuid.UUID, ref: str) -> StoreUnavailable | None: ...
 
 
 def _uuid(ref: str) -> uuid.UUID | None:

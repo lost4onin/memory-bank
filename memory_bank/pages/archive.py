@@ -8,6 +8,7 @@ from starlette.responses import Response
 
 from memory_bank.archive import Archive
 from memory_bank.db.repos import Answers
+from memory_bank.images.store import StoreUnavailable
 from memory_bank.pages.deps import CurrentUser, Db, Now, PhotoDesk, templates
 
 router = APIRouter()
@@ -43,6 +44,8 @@ def entry_photo(
     """Only ever through this signed-in route, never a public URL, and never in a shared cache."""
     ref = Answers(db, user.id).photo_ref(answer_id, now)
     data = None if ref is None else photos.open(user.id, ref)
+    if isinstance(data, StoreUnavailable):
+        raise HTTPException(503)
     if data is None:
         raise HTTPException(404)
     return Response(

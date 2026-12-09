@@ -10,6 +10,7 @@ from memory_bank.crypto import CryptoError, EnvelopeCipher
 from memory_bank.db.models import Answer, Question, QuestionSource, QuestionStatus, User
 from memory_bank.images.pipeline import Rejection
 from memory_bank.images.storage import Refusal
+from memory_bank.images.store import StoreUnavailable
 from memory_bank.questions.tones import Tone
 from memory_bank.today import TodayService
 from tests.fakes import photos_for, todays_assignment
@@ -47,7 +48,7 @@ def _service(db: Session, user: User) -> AnswerService:
 
 def _save(
     db: Session, user: User, text: str, key: uuid.UUID | None = None
-) -> Saved | SaveError | Rejection | Refusal:
+) -> Saved | SaveError | Rejection | Refusal | StoreUnavailable:
     assignment_id = todays_assignment(db, user, NOW)
     return _service(db, user).save(text, key or uuid.uuid4(), assignment_id)
 

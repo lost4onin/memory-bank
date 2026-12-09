@@ -3,6 +3,7 @@
 retries failed ones."""
 
 import logging
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -15,7 +16,7 @@ from memory_bank.answers import RETENTION
 from memory_bank.crypto import EnvelopeCipher
 from memory_bank.db.models import Answer, Assignment, JobRun, RateLimit
 from memory_bank.images.storage import StoragePlan, UsageLedger
-from memory_bank.images.store import ImageStore
+from memory_bank.images.store import ImageStore, StoreUnavailable
 from memory_bank.push.daily import send_reminders
 from memory_bank.push.sender import PushSender
 from memory_bank.questions.generator import QuestionGenerator
@@ -27,7 +28,8 @@ Step = Callable[[Session, datetime], str]
 
 
 def purge_expired_photos(image_store: Callable[[Session], ImageStore], plan: StoragePlan) -> Step:
-    """Photos of expired answers leave first, and their bytes go back to the owner's quota."""
+    """Photos of expired answers leave first, and their bytes go back to the owner's quota.
+    One the store cannot reach keeps its answer for the next run, so no photo is left behind."""
 
     def step(db: Session, now: datetime) -> str:
         store, ledger = image_store(db), UsageLedger(db, plan)
@@ -36,19 +38,33 @@ def purge_expired_photos(image_store: Callable[[Session], ImageStore], plan: Sto
                 Answer.expires_at <= now, Answer.image_ref.is_not(None)
             )
         ).all()
+        held = 0
         for answer_id, user_id, ref in expired:
-            sealed = None if ref is None else store.get(user_id, ref)
-            if ref is not None and sealed is not None:
-                store.delete(user_id, ref)
-                ledger.release(user_id, len(sealed), now)
+            if ref is not None and not _discard(store, ledger, user_id, ref, now):
+                held += 1
+                continue
             db.execute(update(Answer).where(Answer.id == answer_id).values(image_ref=None))
-        return f"photos={len(expired)}"
+        return f"photos={len(expired) - held} held={held}"
 
     return step
 
 
+def _discard(
+    store: ImageStore, ledger: UsageLedger, user_id: uuid.UUID, ref: str, now: datetime
+) -> bool:
+    """False when the store did not answer; the photo waits for the next run."""
+    sealed = store.get(user_id, ref)
+    if isinstance(sealed, StoreUnavailable):
+        return False
+    if sealed is not None:
+        if isinstance(store.delete(user_id, ref), StoreUnavailable):
+            return False
+        ledger.release(user_id, len(sealed), now)
+    return True
+
+
 def purge_expired_answers(db: Session, now: datetime) -> str:
-    answers = db.execute(delete(Answer).where(Answer.expires_at <= now))
+    answers = db.execute(delete(Answer).where(Answer.expires_at <= now, Answer.image_ref.is_(None)))
     # A day of slack past retention, so no time zone can still be showing the day.
     cutoff = now.date() - RETENTION - timedelta(days=1)
     days = db.execute(delete(Assignment).where(Assignment.assigned_on < cutoff))

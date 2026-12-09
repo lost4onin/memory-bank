@@ -16,6 +16,7 @@ from memory_bank.db.models import User
 from memory_bank.errors import ErrorKind, error_response
 from memory_bank.images.pipeline import MAX_INPUT_BYTES, Rejection
 from memory_bank.images.storage import MB, Refusal, StoragePlan, UsageLedger
+from memory_bank.images.store import StoreUnavailable
 from memory_bank.pages.deps import CurrentUser, Db, Now, PhotoDesk, templates
 from memory_bank.security.ratelimit import Limit, limit_by_address
 from memory_bank.today import TodayService
@@ -32,6 +33,7 @@ _MESSAGES: dict[str, str] = {
     "Text answers still work.",
     **{r: r.value for r in Rejection},
 }
+STORE_DOWN = "The photo store did not answer. Nothing was saved; try again in a moment."
 
 
 def _photo_block(request: Request, db: Session, user: User) -> str:
@@ -80,7 +82,7 @@ def answer_page(request: Request, user: CurrentUser, db: Db, now: Now) -> Respon
     return _form(request, db, user, today, "", "", 200)
 
 
-Outcome = Saved | SaveError | Rejection | Refusal
+Outcome = Saved | SaveError | Rejection | Refusal | StoreUnavailable
 _CONTENT_ERRORS: frozenset[Outcome] = frozenset({SaveError.EMPTY, SaveError.TOO_LONG, *Rejection})
 
 
@@ -109,7 +111,9 @@ def submit(
 Submitted = Annotated[Submission, Depends(submit)]
 
 
-def _message(request: Request, outcome: SaveError | Rejection | Refusal) -> str:
+def _message(request: Request, outcome: SaveError | Rejection | Refusal | StoreUnavailable) -> str:
+    if isinstance(outcome, StoreUnavailable):
+        return STORE_DOWN
     if outcome is Refusal.OVER_QUOTA:
         return _quota_message(request.app.state.storage_plan)
     if outcome is SaveError.ALREADY_DONE:
@@ -129,7 +133,8 @@ def save_answer(
     if outcome in (SaveError.ALREADY_DONE, SaveError.NO_QUESTION):
         return RedirectResponse("/today", status_code=303)
     today = TodayService(db, user, now).get()
-    return _form(request, db, user, today, submission.text, _message(request, outcome), 400)
+    status = 503 if isinstance(outcome, StoreUnavailable) else 400
+    return _form(request, db, user, today, submission.text, _message(request, outcome), status)
 
 
 @router.post("/api/answers", dependencies=[Depends(limit_by_address(SAVES))])
@@ -138,6 +143,8 @@ def save_answer_api(request: Request, submission: Submitted) -> Response:
     outcome = submission.outcome
     if isinstance(outcome, Saved):
         return Response(status_code=204)
+    if isinstance(outcome, StoreUnavailable):  # the page keeps it in the outbox and tries later
+        return error_response(503, ErrorKind.UNAVAILABLE, message=STORE_DOWN)
     if outcome in _CONTENT_ERRORS:
         return error_response(400, ErrorKind.VALIDATION, message=_message(request, outcome))
     return error_response(409, ErrorKind.CONFLICT, message=_message(request, outcome))

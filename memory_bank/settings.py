@@ -2,12 +2,14 @@
 
 import base64
 import binascii
+import re
 import secrets
 from typing import Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from memory_bank.images.blob import TOKEN_PATTERN
 from memory_bank.questions.generator import ReasoningEffort
 
 Environment = Literal["development", "test", "production"]
@@ -48,6 +50,8 @@ class Settings(BaseSettings):
     llm_model: str | None = None
     llm_api_key: SecretStr | None = None
     llm_reasoning_effort: ReasoningEffort | None = None
+    # Private Vercel Blob store for photos. Unset: photos stay in Postgres, smaller and fewer.
+    blob_read_write_token: SecretStr | None = None
 
     @field_validator(
         "vapid_public_key",
@@ -59,11 +63,19 @@ class Settings(BaseSettings):
         "llm_model",
         "llm_api_key",
         "llm_reasoning_effort",
+        "blob_read_write_token",
         mode="before",
     )
     @classmethod
     def _blank_is_unset(cls, value: object) -> object:
         return value or None
+
+    @field_validator("blob_read_write_token")
+    @classmethod
+    def _blob_token(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None and re.match(TOKEN_PATTERN, value.get_secret_value()) is None:
+            raise ValueError("BLOB_READ_WRITE_TOKEN is not a Vercel Blob read-write token")
+        return value
 
     @field_validator("encryption_master_key")
     @classmethod

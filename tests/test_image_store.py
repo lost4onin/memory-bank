@@ -9,10 +9,15 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from memory_bank.db.models import StoredImage, User
+from memory_bank.images.blob import BlobImageStore
 from memory_bank.images.store import DatabaseImageStore, ImageStore
+from tests.fakes import BLOB_TOKEN, FakeBlobService
 
 NOW = datetime(2026, 12, 5, 9, 0, tzinfo=UTC)
-ADAPTERS: list[Callable[[Session], ImageStore]] = [DatabaseImageStore]
+ADAPTERS: list[Callable[[Session], ImageStore]] = [
+    DatabaseImageStore,
+    lambda _db: BlobImageStore(BLOB_TOKEN, FakeBlobService().request),
+]
 
 
 def _user(db: Session, name: str) -> uuid.UUID:
@@ -30,16 +35,22 @@ def store(request: pytest.FixtureRequest, db: Session) -> ImageStore:
     return adapter(db)
 
 
+def _put(store: ImageStore, user_id: uuid.UUID, data: bytes) -> str:
+    ref = store.put(user_id, data, NOW)
+    assert isinstance(ref, str)
+    return ref
+
+
 def test_a_photo_comes_back_byte_for_byte(db: Session, store: ImageStore) -> None:
     ada = _user(db, "ada")
-    ref = store.put(ada, b"\x01sealed bytes", NOW)
+    ref = _put(store, ada, b"\x01sealed bytes")
     db.flush()
     assert store.get(ada, ref) == b"\x01sealed bytes"
 
 
 def test_another_user_cannot_read_or_delete_it(db: Session, store: ImageStore) -> None:
     ada, bob = _user(db, "ada"), _user(db, "bob")
-    ref = store.put(ada, b"ada's", NOW)
+    ref = _put(store, ada, b"ada's")
     db.flush()
     assert store.get(bob, ref) is None
     store.delete(bob, ref)
@@ -48,7 +59,7 @@ def test_another_user_cannot_read_or_delete_it(db: Session, store: ImageStore) -
 
 def test_a_deleted_photo_is_gone(db: Session, store: ImageStore) -> None:
     ada = _user(db, "ada")
-    ref = store.put(ada, b"x", NOW)
+    ref = _put(store, ada, b"x")
     db.flush()
     store.delete(ada, ref)
     assert store.get(ada, ref) is None

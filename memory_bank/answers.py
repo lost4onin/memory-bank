@@ -17,6 +17,7 @@ from memory_bank.db.repos import Answers
 from memory_bank.images.photos import Photos
 from memory_bank.images.pipeline import Rejection
 from memory_bank.images.storage import Refusal
+from memory_bank.images.store import StoreUnavailable
 from memory_bank.today import TodayService
 
 RETENTION = timedelta(days=366)
@@ -50,7 +51,7 @@ class AnswerService:
 
     def save(
         self, text: str, client_key: uuid.UUID, assignment_id: int, photo: bytes | None = None
-    ) -> Saved | SaveError | Rejection | Refusal:
+    ) -> Saved | SaveError | Rejection | Refusal | StoreUnavailable:
         earlier = self._answers.by_client_key(client_key)
         if earlier is not None:
             return Saved(earlier.id, earlier.expires_at)
@@ -83,7 +84,10 @@ class AnswerService:
         try:
             with self._db.begin_nested():
                 if sealed is not None:
-                    answer.image_ref = self._photos.keep(self._user.id, sealed, self._now)
+                    ref = self._photos.keep(self._user.id, sealed, self._now)
+                    if isinstance(ref, StoreUnavailable):
+                        return ref
+                    answer.image_ref = ref
                 self._db.add(answer)
         except IntegrityError:  # a parallel save for the same day won; the photo rolls back too
             return SaveError.ALREADY_DONE

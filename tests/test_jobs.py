@@ -163,7 +163,7 @@ def test_expired_photos_leave_and_free_their_space(engine: Engine, db: Session, 
     before = UsageLedger(db, DATABASE).of_user(ada.id)
     assert before.count == 2
     results = run_daily(make_session_factory(engine), NOW, STEPS)
-    assert results[0].detail == "photos=1"
+    assert results[0].detail == "photos=1 held=0"
     db.expire_all()
     after = UsageLedger(db, DATABASE).of_user(ada.id)
     assert after.count == 1
