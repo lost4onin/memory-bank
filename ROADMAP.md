@@ -60,7 +60,8 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 
 ## Next up
 
-The Vercel Blob adapter next (live check waits on `BLOB_READ_WRITE_TOKEN`).
-Sign-in by GitHub and by email and password as soon as the OAuth apps and the Resend key exist; the dev
-sign-in goes when the first real one is live. Then SZ (final review).
-Waiting on: the home-screen icon for the S30 manifest.
+Email and password sign-in (memory-hard hashing, `EmailSender` port, Resend adapter) as soon as the Resend
+key and sending domain exist; GitHub sign-in once its OAuth apps exist; then one account per verified email.
+The dev sign-in goes when the first real one is live. Then SZ (final review).
+Waiting on: `BLOB_READ_WRITE_TOKEN` for a live Blob check, `tasks.py migrate` on Neon (migration 4),
+and the home-screen icon for the S30 manifest.
