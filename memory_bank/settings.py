@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     # Google sign-in (OAuth web client). Both or neither; unset hides the Google button.
     google_client_id: str | None = None
     google_client_secret: SecretStr | None = None
+    # GitHub sign-in (OAuth app). Both or neither; unset hides the GitHub button.
+    github_client_id: str | None = None
+    github_client_secret: SecretStr | None = None
     # LLM question top-up, the same provider and names as excuse-generator. All three or none.
     llm_base_url: str | None = Field(default=None, pattern=r"^https://\S+$")
     llm_model: str | None = None
@@ -59,6 +62,8 @@ class Settings(BaseSettings):
         "vapid_subject",
         "google_client_id",
         "google_client_secret",
+        "github_client_id",
+        "github_client_secret",
         "llm_base_url",
         "llm_model",
         "llm_api_key",
@@ -112,6 +117,8 @@ class Settings(BaseSettings):
             raise ValueError("VAPID_SUBJECT is required with the VAPID keys")
         if (self.google_client_id is None) != (self.google_client_secret is None):
             raise ValueError("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set together")
+        if (self.github_client_id is None) != (self.github_client_secret is None):
+            raise ValueError("GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET are set together")
         llm = (self.llm_base_url, self.llm_model, self.llm_api_key)
         if any(v is None for v in llm) and any(v is not None for v in llm):
             raise ValueError("LLM_BASE_URL, LLM_MODEL and LLM_API_KEY are set together")

@@ -5,17 +5,22 @@ from urllib.parse import parse_qs, urlsplit
 import requests
 from requests.adapters import BaseAdapter
 
-from memory_bank.auth.oauth import GoogleProvider, Identity, SignInFailed
+from memory_bank.auth.oauth import GitHubProvider, GoogleProvider, Identity, SignInFailed
 
 CALLBACK = "https://memory.example/auth/google/callback"
 
 
-class FakeGoogle(BaseAdapter):
-    """Answers the token and userinfo endpoints from a script, and keeps what was sent."""
+class FakeProvider(BaseAdapter):
+    """Answers the token and profile endpoints from a script, and keeps what was sent."""
 
-    def __init__(self, token: tuple[int, object], profile: tuple[int, object]) -> None:
+    def __init__(
+        self,
+        token: tuple[int, object],
+        profile: tuple[int, object],
+        urls: tuple[str, str] = (GoogleProvider.TOKEN, GoogleProvider.USERINFO),
+    ) -> None:
         super().__init__()
-        self.replies = {GoogleProvider.TOKEN: token, GoogleProvider.USERINFO: profile}
+        self.replies = dict(zip(urls, [token, profile], strict=True))
         self.sent: list[requests.PreparedRequest] = []
 
     def send(  # type: ignore[override]  # keyword options are not needed here
@@ -52,7 +57,7 @@ def test_the_authorize_url_asks_google_for_a_pkce_code() -> None:
 
 
 def test_a_good_code_becomes_the_google_identity() -> None:
-    google = FakeGoogle(TOKEN_REPLY, (200, {"sub": "1234", "given_name": "Ada", "name": "Ada L"}))
+    google = FakeProvider(TOKEN_REPLY, (200, {"sub": "1234", "given_name": "Ada", "name": "Ada L"}))
     identity = GoogleProvider("cid", "secret", google).identity(CALLBACK, "code", "v" * 48)
     assert identity == Identity("google", "1234", "Ada")
     token_request = parse_qs(str(google.sent[0].body))
@@ -62,13 +67,13 @@ def test_a_good_code_becomes_the_google_identity() -> None:
 
 
 def test_a_profile_without_a_name_is_still_welcome() -> None:
-    google = FakeGoogle(TOKEN_REPLY, (200, {"sub": "1234"}))
+    google = FakeProvider(TOKEN_REPLY, (200, {"sub": "1234"}))
     identity = GoogleProvider("cid", "secret", google).identity(CALLBACK, "code", "v")
     assert identity == Identity("google", "1234", "friend")
 
 
 def test_a_refused_code_is_a_failed_sign_in() -> None:
-    google = FakeGoogle((400, {"error": "invalid_grant"}), (200, {}))
+    google = FakeProvider((400, {"error": "invalid_grant"}), (200, {}))
     assert GoogleProvider("cid", "secret", google).identity(CALLBACK, "x", "v") == SignInFailed(
         "provider"
     )
@@ -76,6 +81,58 @@ def test_a_refused_code_is_a_failed_sign_in() -> None:
 
 def test_a_broken_profile_is_a_failed_sign_in() -> None:
     for profile in [(500, {}), (200, {"name": "no subject"})]:
-        google = FakeGoogle(TOKEN_REPLY, profile)
+        google = FakeProvider(TOKEN_REPLY, profile)
         result = GoogleProvider("cid", "secret", google).identity(CALLBACK, "x", "v")
+        assert result == SignInFailed("provider")
+
+
+GITHUB_CALLBACK = "https://memory.example/auth/github/callback"
+
+
+def fake_github(token: tuple[int, object], profile: tuple[int, object]) -> FakeProvider:
+    return FakeProvider(token, profile, (GitHubProvider.TOKEN, GitHubProvider.USER))
+
+
+def test_the_github_authorize_url_asks_for_a_pkce_code_and_no_scope() -> None:
+    url = GitHubProvider("gid", "secret").authorize_url(GITHUB_CALLBACK, "st", "v" * 48)
+    parts = urlsplit(url)
+    query = parse_qs(parts.query)
+    assert f"{parts.scheme}://{parts.netloc}{parts.path}" == GitHubProvider.AUTHORIZE
+    assert query["client_id"] == ["gid"]
+    assert query["redirect_uri"] == [GITHUB_CALLBACK]
+    assert query["state"] == ["st"]
+    assert query["code_challenge_method"] == ["S256"]
+    assert "scope" not in query
+
+
+def test_a_good_code_becomes_the_github_identity_by_numeric_id() -> None:
+    github = fake_github(TOKEN_REPLY, (200, {"id": 583231, "login": "octocat", "name": "Mona"}))
+    identity = GitHubProvider("gid", "secret", github).identity(GITHUB_CALLBACK, "code", "v" * 48)
+    assert identity == Identity("github", "583231", "Mona")
+    token_request = parse_qs(str(github.sent[0].body))
+    assert token_request["code_verifier"] == ["v" * 48]
+    assert github.sent[0].headers["accept"] == "application/json"
+    assert github.sent[1].headers["authorization"] == "Bearer at"
+    assert github.sent[1].headers["accept"] == "application/vnd.github+json"
+
+
+def test_a_github_profile_without_a_name_uses_the_login() -> None:
+    for name in [None, "  "]:
+        github = fake_github(TOKEN_REPLY, (200, {"id": 7, "login": "octocat", "name": name}))
+        identity = GitHubProvider("gid", "secret", github).identity(GITHUB_CALLBACK, "c", "v")
+        assert identity == Identity("github", "7", "octocat")
+
+
+def test_github_refusing_the_code_is_a_failed_sign_in() -> None:
+    # GitHub answers a bad code with 200 and an error field.
+    for token in [(200, {"error": "bad_verification_code"}), (500, {})]:
+        github = fake_github(token, (200, {}))
+        result = GitHubProvider("gid", "secret", github).identity(GITHUB_CALLBACK, "x", "v")
+        assert result == SignInFailed("provider")
+
+
+def test_a_broken_github_profile_is_a_failed_sign_in() -> None:
+    for profile in [(401, {}), (200, {"login": "no-id"}), (200, {"id": 0, "login": "zero"})]:
+        github = fake_github(TOKEN_REPLY, profile)
+        result = GitHubProvider("gid", "secret", github).identity(GITHUB_CALLBACK, "x", "v")
         assert result == SignInFailed("provider")

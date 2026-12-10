@@ -8,6 +8,7 @@
 <h1 class="headline">{{ mascot.big }}</h1>
 {{ m.footer(mascot) }}
 <section id="sign-in" class="section stack">
+{% if github %}<a class="btn btn-primary" href="/auth/github">Continue with GitHub</a>{% endif %}
 {% if google %}<a class="btn btn-primary" href="/auth/google">Continue with Google</a>{% endif %}
 {% if dev_login %}
 <form method="post" action="/dev/login" class="stack">
@@ -16,7 +17,7 @@
   <input class="pill-input" id="name" name="name" required pattern="[a-z0-9-]{1,32}" autocomplete="off">
   <button class="btn btn-primary" type="submit">Sign in (development only)</button>
 </form>
-{% elif not google %}
+{% elif not (github or google) %}
 <p class="notice">Sign-in opens soon.</p>
 {% endif %}
 </section>

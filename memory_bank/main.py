@@ -8,7 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from memory_bank.auth import dev, signin, web
-from memory_bank.auth.oauth import GoogleProvider, OAuthProvider
+from memory_bank.auth.oauth import GitHubProvider, GoogleProvider, OAuthProvider
 from memory_bank.auth.sessions import SessionStore
 from memory_bank.clock import SystemClock
 from memory_bank.crypto import EnvelopeCipher
@@ -76,6 +76,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         else None
     )
     providers: dict[str, OAuthProvider] = {}
+    if settings.github_client_id and settings.github_client_secret:
+        providers["github"] = GitHubProvider(
+            settings.github_client_id, settings.github_client_secret.get_secret_value()
+        )
     if settings.google_client_id and settings.google_client_secret:
         providers["google"] = GoogleProvider(
             settings.google_client_id, settings.google_client_secret.get_secret_value()

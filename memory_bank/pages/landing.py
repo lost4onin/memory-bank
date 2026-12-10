@@ -24,6 +24,7 @@ def landing(request: Request, now: Now, signin: str = "") -> Response:
             "dev_login": state.development,
             "mascot": mascot(request, now.date(), None),
             "expired": expired,
+            "github": "github" in state.oauth_providers,
             "google": "google" in state.oauth_providers,
             "signin_failed": signin == "failed",
         },

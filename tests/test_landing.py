@@ -1,3 +1,4 @@
+from pydantic import SecretStr
 from sqlalchemy import Engine
 
 from memory_bank.main import create_app
@@ -26,3 +27,17 @@ def test_the_landing_page_is_plain_about_encryption(settings: Settings, engine: 
     assert "That is not end-to-end: the server still reads them" in page
     assert '<a class="menu-link" href="#sign-in">Sign in</a>' in page
     assert 'class="footer-icon"' in page
+
+
+def test_the_sign_in_buttons_follow_the_configured_providers(
+    settings: Settings, engine: Engine
+) -> None:
+    bare = browser(create_app(settings)).get("/").text
+    assert "/auth/github" not in bare
+    keyed = settings.model_copy(
+        update={"github_client_id": "gid", "github_client_secret": SecretStr("s")}
+    )
+    page = browser(create_app(keyed)).get("/").text
+    assert 'href="/auth/github">Continue with GitHub</a>' in page
+    assert "/auth/google" not in page
+    assert "Sign-in opens soon." not in page

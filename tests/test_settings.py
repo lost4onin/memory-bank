@@ -117,3 +117,8 @@ def test_the_app_wires_a_question_generator_only_when_the_llm_is_set() -> None:
     assert create_app(Settings(_env_file=None, **blank)).state.question_generator is None  # type: ignore[call-arg, arg-type]
     wired = create_app(Settings(_env_file=None, **LLM, llm_reasoning_effort="low"))  # type: ignore[call-arg, arg-type]
     assert wired.state.question_generator is not None
+
+
+def test_github_keys_come_in_pairs() -> None:
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, github_client_id="gid")  # type: ignore[call-arg]
