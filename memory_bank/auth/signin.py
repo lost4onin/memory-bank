@@ -84,7 +84,7 @@ def callback(request: Request, provider: str, code: str = "", state: str = "") -
         return _end_flow(request, RedirectResponse(FAILED, status_code=303))
     app = request.app.state
     with app.db_sessions.begin() as db:
-        user_id = account_for(db, identity, app.clock.now())
+        user_id = account_for(db, identity, app.email_index, app.clock.now())
     cookie: SessionCookie = app.session_cookie
     response = RedirectResponse("/today", status_code=303)
     cookie.attach(response, app.session_store.start(user_id, replacing=cookie.read(request)))

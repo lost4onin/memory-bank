@@ -50,9 +50,7 @@ def question(db: Session) -> None:
 
 
 def _subscribed(db: Session, name: str, devices: int = 1) -> User:
-    user = User(
-        id=uuid.uuid4(), provider="dev", provider_user_id=name, display_name=name, created_at=NOW
-    )
+    user = User(id=uuid.uuid4(), display_name=name, created_at=NOW)
     db.add(user)
     db.flush()
     for device in range(devices):

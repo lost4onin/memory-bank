@@ -17,9 +17,7 @@ PLAN = StoragePlan(
 
 
 def _user(db: Session, name: str) -> uuid.UUID:
-    user = User(
-        id=uuid.uuid4(), provider="dev", provider_user_id=name, display_name=name, created_at=NOW
-    )
+    user = User(id=uuid.uuid4(), display_name=name, created_at=NOW)
     db.add(user)
     db.flush()
     return user.id

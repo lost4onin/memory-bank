@@ -10,6 +10,7 @@ from starlette.responses import Response
 from memory_bank.account import delete_account, export_zip
 from memory_bank.answers import RETENTION
 from memory_bank.archive import Archive
+from memory_bank.auth.users import sign_ins
 from memory_bank.auth.web import SessionCookie
 from memory_bank.db.repos import Answers
 from memory_bank.images.storage import MB, StoragePlan, UsageLedger
@@ -75,7 +76,7 @@ def export(request: Request, user: CurrentUser, db: Db, now: Now, photos: PhotoD
         if entry.answer_id is not None and data is not None:
             kept[entry.answer_id] = data
     return Response(
-        export_zip(user, entries, kept, now),
+        export_zip(user, sign_ins(db, user.id), entries, kept, now),
         media_type="application/zip",
         headers={
             "Content-Disposition": f'attachment; filename="cherish-it-{now.date()}.zip"',

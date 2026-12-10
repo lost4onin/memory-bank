@@ -17,7 +17,11 @@ from memory_bank.images.trash import throw_away
 
 
 def export_zip(
-    user: User, entries: Sequence[Entry], photos: Mapping[uuid.UUID, bytes], now: datetime
+    user: User,
+    signed_in_with: Sequence[str],
+    entries: Sequence[Entry],
+    photos: Mapping[uuid.UUID, bytes],
+    now: datetime,
 ) -> bytes:
     """A zip with `answers.json`, `account.json` and `photos/<date>.webp` for each photo."""
 
@@ -39,7 +43,7 @@ def export_zip(
     ]
     account = {
         "display_name": user.display_name,
-        "signed_in_with": user.provider,
+        "signed_in_with": list(signed_in_with),
         "joined": user.created_at.isoformat(),
         "tone_setting": user.tone_setting.value,
         "exported_at": now.isoformat(),

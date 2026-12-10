@@ -35,9 +35,7 @@ def _question(db: Session, text: str, tone: Tone = Tone.SINCERE) -> Question:
 
 @pytest.fixture
 def user(db: Session) -> User:
-    user = User(
-        id=uuid.uuid4(), provider="dev", provider_user_id="ada", display_name="Ada", created_at=NOW
-    )
+    user = User(id=uuid.uuid4(), display_name="Ada", created_at=NOW)
     db.add(user)
     db.flush()
     return user

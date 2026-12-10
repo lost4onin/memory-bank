@@ -87,9 +87,7 @@ def test_the_map_is_twelve_weeks_from_monday_with_the_future_and_the_past_blank(
 
 
 def _user(db: Session, name: str, joined: datetime) -> User:
-    user = User(
-        id=uuid.uuid4(), provider="dev", provider_user_id=name, display_name=name, created_at=joined
-    )
+    user = User(id=uuid.uuid4(), display_name=name, created_at=joined)
     db.add(user)
     db.flush()
     return user

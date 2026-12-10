@@ -3,10 +3,12 @@ import uuid
 from datetime import UTC, date, datetime
 
 import pytest
+from alembic import command
 from alembic.autogenerate import compare_metadata
+from alembic.config import Config
 from alembic.migration import MigrationContext
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, func, select
+from sqlalchemy import Engine, func, select, text
 from sqlalchemy.exc import IntegrityError, StatementError
 from sqlalchemy.orm import Session
 
@@ -16,16 +18,18 @@ from memory_bank.db.models import (
     AnswerKind,
     Assignment,
     Base,
+    LinkedIdentity,
     Question,
     QuestionSource,
     QuestionStatus,
+    SessionRow,
     User,
 )
 from memory_bank.db.scoped import UserScopedRepository
 from memory_bank.main import create_app
 from memory_bank.questions.tones import Tone
 from memory_bank.settings import Settings
-from tests.conftest import migrate
+from tests.conftest import ROOT, migrate
 
 NOW = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
 
@@ -35,9 +39,7 @@ class Answers(UserScopedRepository[Answer]):
 
 
 def _user(db: Session, name: str) -> User:
-    user = User(
-        id=uuid.uuid4(), provider="github", provider_user_id=name, display_name=name, created_at=NOW
-    )
+    user = User(id=uuid.uuid4(), display_name=name, created_at=NOW)
     db.add(user)
     db.flush()
     return user
@@ -150,11 +152,39 @@ def test_naive_timestamps_are_refused(db: Session) -> None:
     db.add(
         User(
             id=uuid.uuid4(),
-            provider="dev",
-            provider_user_id="naive",
             display_name="naive",
             created_at=datetime(2026, 1, 1),
         )
     )
     with pytest.raises(StatementError):
         db.commit()
+
+
+def test_migration_5_moves_each_sign_in_to_identities(settings: Settings) -> None:
+    engine = make_engine(settings.database_url)
+    config = Config(str(ROOT / "alembic.ini"))
+    config.attributes["engine"] = engine
+    command.upgrade(config, "0004")
+    user_id = uuid.uuid4()
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO users (id, provider, provider_user_id, display_name, time_zone,"
+                " created_at, tone_setting, push_enabled)"
+                " VALUES (:id, 'google', 'g-1', 'Ada', 'UTC', :at, 'mixed', false)"
+            ),
+            {"id": user_id.hex, "at": "2026-12-01 09:00:00+00:00"},
+        )
+        connection.execute(
+            text("INSERT INTO sessions VALUES ('s1', :id, :at, :at)"),
+            {"id": user_id.hex, "at": "2026-12-01 09:00:00+00:00"},
+        )
+    command.upgrade(config, "head")
+    with Session(engine) as db:
+        row = db.scalars(select(LinkedIdentity)).one()
+        assert (row.provider, row.subject, row.user_id) == ("google", "g-1", user_id)
+        assert db.get_one(User, user_id).email_key is None
+        # Rebuilding `users` must not cascade into its children, and foreign keys come back on.
+        assert db.get_one(SessionRow, "s1").user_id == user_id
+        assert db.execute(text("PRAGMA foreign_keys")).scalar() == 1
+    engine.dispose()

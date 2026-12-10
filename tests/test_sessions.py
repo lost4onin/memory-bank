@@ -25,9 +25,7 @@ def store(engine: Engine, clock: FakeClock) -> SessionStore:
 
 @pytest.fixture
 def user_id(db: Session) -> uuid.UUID:
-    user = User(
-        id=uuid.uuid4(), provider="dev", provider_user_id="ada", display_name="Ada", created_at=NOW
-    )
+    user = User(id=uuid.uuid4(), display_name="Ada", created_at=NOW)
     db.add(user)
     db.commit()
     return user.id

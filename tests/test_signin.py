@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from memory_bank.auth.oauth import Identity, SignInFailed
-from memory_bank.db.models import User
+from memory_bank.db.models import LinkedIdentity, User
 from memory_bank.main import create_app
 from memory_bank.settings import Settings
 from tests.web import browser
@@ -67,7 +67,7 @@ def test_a_matching_callback_opens_an_account_and_a_session(
     redirect_uri, code, verifier = provider.exchanged[0]
     assert (redirect_uri, code) == ("http://testserver/auth/google/callback", "c0de")
     assert len(verifier) >= 43
-    user = db.scalar(select(User).where(User.provider_user_id == "g-1"))
+    user = db.scalar(select(User).join(LinkedIdentity).where(LinkedIdentity.subject == "g-1"))
     assert user is not None
     assert user.display_name == "Ada"
 

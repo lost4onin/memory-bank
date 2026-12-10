@@ -42,7 +42,7 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 
 - [x] S10 GitHub sign-in: `GitHubProvider` on the same port, PKCE, no scope, account keyed by the numeric GitHub id; switches on with `GITHUB_CLIENT_ID`/`SECRET` (live check waits on the OAuth apps)
 - [ ] Email and password sign-in: hashed passwords, verification and reset mail through Resend (needs `RESEND_API_KEY` and a verified domain)
-- [ ] One account per verified email across Google, GitHub and password
+- [x] One account per verified email across Google and GitHub: `identities` table (migration 5), HMAC email index, verified emails only (Google `email_verified`, GitHub verified primary); password accounts join once their sign-up link is clicked
 - [x] S11 Google sign-in: `OAuthProvider` port, Authlib code flow with PKCE, ten-minute state cookie, rate-limited callback, account found or opened by Google id
 - [x] S19 rest: Vercel Blob private-store adapter (HTTP API v13, 10 s timeout, owner-prefixed pathnames), full-size plan, a store outage is 503 and never a lost answer; live check waits on `BLOB_READ_WRITE_TOKEN`
 - [x] Image trash (migration 4): account deletion and a save that loses a race queue their photos; the daily job deletes 50 a run and keeps any the store refuses (S25)
@@ -61,7 +61,7 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 ## Next up
 
 Email and password sign-in (memory-hard hashing, `EmailSender` port, Resend adapter) as soon as the Resend
-key and sending domain exist; then one account per verified email.
+key and sending domain exist; it joins the email index once the address is verified.
 The dev sign-in goes when the first real one is live. Then SZ (final review).
-Waiting on: `BLOB_READ_WRITE_TOKEN` for a live Blob check, `tasks.py migrate` on Neon (migration 4),
+Waiting on: `BLOB_READ_WRITE_TOKEN` for a live Blob check, `tasks.py migrate` on Neon (migrations 4 and 5),
 and the home-screen icon for the S30 manifest.

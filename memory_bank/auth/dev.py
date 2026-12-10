@@ -23,7 +23,7 @@ Name = Annotated[str, Form(pattern=r"^[a-z0-9-]{1,32}$")]
 def dev_login(request: Request, name: Name) -> Response:
     state = request.app.state
     with state.db_sessions.begin() as db:
-        user_id = account_for(db, Identity("dev", name, name), state.clock.now())
+        user_id = account_for(db, Identity("dev", name, name), state.email_index, state.clock.now())
     cookie: SessionCookie = state.session_cookie
     response = RedirectResponse("/", status_code=303)
     cookie.attach(response, state.session_store.start(user_id, replacing=cookie.read(request)))

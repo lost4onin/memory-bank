@@ -20,9 +20,7 @@ CIPHER = EnvelopeCipher({1: bytes(range(32))}, current_key_id=1)
 
 
 def _user(db: Session, name: str) -> User:
-    user = User(
-        id=uuid.uuid4(), provider="dev", provider_user_id=name, display_name=name, created_at=NOW
-    )
+    user = User(id=uuid.uuid4(), display_name=name, created_at=NOW)
     db.add(user)
     db.flush()
     return user

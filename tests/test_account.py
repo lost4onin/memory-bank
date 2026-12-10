@@ -61,6 +61,7 @@ def test_export_is_a_private_zip_of_readable_json(client: TestClient) -> None:
     assert answers[0]["answer"] == "Biscuit ✨"
     assert answers[0]["question"] == "What was your cat called?"
     assert account["display_name"] == "ada"
+    assert account["signed_in_with"] == ["dev"]
     assert answers[0]["photo"] is None
 
 

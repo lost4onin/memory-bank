@@ -53,8 +53,6 @@ def questions(db: Session) -> None:
 def ada(db: Session, questions: None) -> User:
     user = User(
         id=ADA,
-        provider="dev",
-        provider_user_id="ada",
         display_name="Ada",
         created_at=NOW - timedelta(days=500),
     )

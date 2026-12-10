@@ -8,6 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from memory_bank.auth import dev, signin, web
+from memory_bank.auth.email_index import EmailIndex
 from memory_bank.auth.oauth import GitHubProvider, GoogleProvider, OAuthProvider
 from memory_bank.auth.sessions import SessionStore
 from memory_bank.clock import SystemClock
@@ -65,6 +66,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.storage_plan = DATABASE
         app.state.image_store = DatabaseImageStore
     app.state.cipher = EnvelopeCipher({1: settings.master_key}, current_key_id=1)
+    app.state.email_index = EmailIndex(settings.master_key)
     app.state.cron_secret = (
         settings.cron_secret.get_secret_value().encode() if settings.cron_secret else None
     )

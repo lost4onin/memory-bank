@@ -84,16 +84,27 @@ def _owner() -> Mapped[uuid.UUID]:
 
 class User(Base):
     __tablename__ = "users"
-    __table_args__ = (UniqueConstraint("provider", "provider_user_id"),)
+    __table_args__ = (UniqueConstraint("email_key", name="uq_users_email_key"),)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
-    provider: Mapped[str] = mapped_column(String(16))
-    provider_user_id: Mapped[str] = mapped_column(String(64))
+    # HMAC of the verified email (auth.email_index); never the address itself.
+    email_key: Mapped[str | None] = mapped_column(String(64))
     display_name: Mapped[str] = mapped_column(String(80))
     time_zone: Mapped[str] = mapped_column(String(64), default="UTC")
     created_at: Mapped[datetime] = _ts()
     tone_setting: Mapped[ToneSetting] = mapped_column(_enum(ToneSetting), default=ToneSetting.MIXED)
     push_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class LinkedIdentity(Base):
+    """A way into an account: a provider and the id it gives the person."""
+
+    __tablename__ = "identities"
+
+    provider: Mapped[str] = mapped_column(String(16), primary_key=True)
+    subject: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[uuid.UUID] = _owner()
+    created_at: Mapped[datetime] = _ts()
 
 
 class SessionRow(Base):

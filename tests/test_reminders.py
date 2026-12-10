@@ -9,7 +9,7 @@ from pydantic import SecretStr, ValidationError
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
-from memory_bank.db.models import PushSubscription, User
+from memory_bank.db.models import LinkedIdentity, PushSubscription, User
 from memory_bank.main import create_app
 from memory_bank.push.keys import generate
 from memory_bank.push.subscriptions import REMINDER_TIME_UTC
@@ -50,7 +50,11 @@ def _rows(db: Session) -> list[PushSubscription]:
 
 def _enabled(db: Session, name: str) -> bool:
     db.expire_all()
-    return db.scalars(select(User).where(User.provider_user_id == name)).one().push_enabled
+    return (
+        db.scalars(select(User).join(LinkedIdentity).where(LinkedIdentity.subject == name))
+        .one()
+        .push_enabled
+    )
 
 
 def test_subscribing_keeps_the_keys_sealed(client: TestClient, db: Session) -> None:
