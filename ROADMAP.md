@@ -62,8 +62,8 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 
 ## Next up
 
-Email and password sign-in (memory-hard hashing, `EmailSender` port, Resend adapter) as soon as the Resend
-key and sending domain exist; it joins the email index once the address is verified.
-The dev sign-in goes when the first real one is live. Then SZ (final review).
-Waiting on: `BLOB_READ_WRITE_TOKEN` for a live Blob check, `tasks.py migrate` on Neon (migrations 4 and 5),
-and the home-screen icon for the S30 manifest.
+Email and password sign-in is built and waits on `RESEND_API_KEY`, `EMAIL_FROM` and `PUBLIC_URL`; run
+`tasks.py migrate` (migration 6) when they go in. The dev sign-in goes when the first real one is live.
+Then the S30 manifest (needs the home-screen icon) and SZ (final review).
+Waiting on: `BLOB_READ_WRITE_TOKEN` for a live Blob check, `tasks.py migrate` on Neon (migrations 4 to 6),
+the OAuth apps and the Resend domain for live sign-in checks.
