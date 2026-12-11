@@ -21,6 +21,7 @@ PUBLIC = {
     ("POST", "/auth/email/new"),
     ("GET", "/auth/email/link"),
     ("POST", "/auth/email/link"),
+    ("POST", "/auth/email/signin"),
     ("GET", "/dev/mascots"),
     ("GET", "/sw.js"),
 }

@@ -3,6 +3,7 @@ import re
 import pytest
 from argon2 import PasswordHasher
 from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 from memory_bank.auth.mail import Mail, SendFailed
 from memory_bank.auth.passwords import Passwords
@@ -114,3 +115,43 @@ def test_a_mail_that_does_not_go_out_says_so(settings: Settings) -> None:
     page = browser(_app(settings, FakeSender(fails=True))).post("/auth/email/new", data=ADA)
     assert page.status_code == 422
     assert "did not go out" in page.text
+
+
+def _opened(settings: Settings) -> TestClient:
+    sender = FakeSender()
+    client = browser(_app(settings, sender))
+    client.post("/auth/email/new", data=ADA)
+    client.post("/auth/email/link", data={"token": _token(sender.sent[0])})
+    return browser(client.app)  # type: ignore[arg-type]
+
+
+@pytest.mark.usefixtures("engine")
+def test_the_landing_form_signs_in_with_the_password(settings: Settings) -> None:
+    client = _opened(settings)
+    assert 'action="/auth/email/signin"' in client.get("/").text
+    login = {"email": "ada@example.com", "password": ADA["password"]}
+    signed = client.post("/auth/email/signin", data=login)
+    assert signed.status_code == 303
+    assert signed.headers["location"] == "/today"
+    assert client.get("/today").status_code == 200
+
+
+@pytest.mark.usefixtures("engine")
+def test_a_wrong_password_goes_back_with_the_same_notice(settings: Settings) -> None:
+    client = _opened(settings)
+    for email in ("ada@example.com", "nobody@example.com"):
+        miss = client.post("/auth/email/signin", data={"email": email, "password": "wrong guess!"})
+        assert miss.status_code == 303
+        assert miss.headers["location"] == "/?signin=failed#sign-in"
+    assert client.get("/today").status_code != 200
+
+
+@pytest.mark.usefixtures("engine")
+def test_ten_guesses_an_hour_then_even_the_right_password_waits(settings: Settings) -> None:
+    client = _opened(settings)
+    for _ in range(10):
+        client.post("/auth/email/signin", data={"email": "ada@example.com", "password": "nope!"})
+    right = client.post(
+        "/auth/email/signin", data={"email": "ada@example.com", "password": ADA["password"]}
+    )
+    assert right.headers["location"] == "/?signin=failed#sign-in"

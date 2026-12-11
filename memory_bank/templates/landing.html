@@ -10,7 +10,17 @@
 <section id="sign-in" class="section stack">
 {% if github %}<a class="btn btn-primary" href="/auth/github">Continue with GitHub</a>{% endif %}
 {% if google %}<a class="btn btn-primary" href="/auth/google">Continue with Google</a>{% endif %}
-{% if email %}<a class="btn btn-primary" href="/auth/email/new">Make a password with your email</a>{% endif %}
+{% if email %}
+<form method="post" action="/auth/email/signin" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+  <label class="label" for="signin-email">Email</label>
+  <input class="pill-input" id="signin-email" name="email" type="email" required maxlength="254" autocomplete="username">
+  <label class="label" for="signin-password">Password</label>
+  <input class="pill-input" id="signin-password" name="password" type="password" required maxlength="128" autocomplete="current-password">
+  <button class="btn btn-primary" type="submit">Sign in with email</button>
+</form>
+<p class="quiet"><a class="btn-text" href="/auth/email/new">New here? Make a password</a></p>
+{% endif %}
 {% if dev_login %}
 <form method="post" action="/dev/login" class="stack">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">

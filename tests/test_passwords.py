@@ -86,3 +86,26 @@ def test_an_address_that_already_has_a_password_is_not_reopened(db: Session) -> 
         again = PASSWORDS.sign_up(db, "ada@example.com", "another one!", "Eve", NOW)
     assert again == AlreadyOpen()
     assert db.scalars(select(PasswordLogin)).one().display_name == "Ada"
+
+
+def test_the_password_opens_the_account_only_after_the_link(db: Session) -> None:
+    token = _sign_up(db)
+    with db.begin():
+        assert PASSWORDS.sign_in(db, "ada@example.com", "correct horse") is None
+        user_id = PASSWORDS.follow_link(db, token, NOW)
+    with db.begin():
+        assert PASSWORDS.sign_in(db, " ADA@example.com", "correct horse") == user_id
+        assert PASSWORDS.sign_in(db, "ada@example.com", "correct horsf") is None
+        assert PASSWORDS.sign_in(db, "eve@example.com", "correct horse") is None
+
+
+def test_a_weaker_old_hash_is_upgraded_on_sign_in(db: Session) -> None:
+    token = _sign_up(db)
+    with db.begin():
+        PASSWORDS.follow_link(db, token, NOW)
+    stronger = Passwords(PasswordHasher(time_cost=2, memory_cost=8, parallelism=1), EMAILS)
+    with db.begin():
+        assert stronger.sign_in(db, "ada@example.com", "correct horse") is not None
+    assert (
+        db.scalars(select(PasswordLogin)).one().password_hash.startswith("$argon2id$v=19$m=8,t=2")
+    )

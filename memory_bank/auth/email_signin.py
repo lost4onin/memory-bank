@@ -20,6 +20,10 @@ PASSWORD_MIN, PASSWORD_MAX = 12, 128
 EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]+$")
 SIGN_UPS = Limit("signup", max_hits=10, window=timedelta(hours=1))
 LINKS = Limit("signup-link", max_hits=20, window=timedelta(hours=1))
+SIGN_INS = Limit("signin-password", max_hits=30, window=timedelta(hours=1))
+# Guesses at one address, from anywhere: ten an hour, then it waits.
+GUESSES = Limit("guess", max_hits=10, window=timedelta(hours=1))
+FAILED = "/?signin=failed#sign-in"
 # Mail to one address, whoever asks: a cap on using the form to flood someone's inbox.
 MAIL_PER_ADDRESS = Limit("mail", max_hits=3, window=timedelta(hours=1))
 
@@ -119,6 +123,29 @@ def follow_link(request: Request, token: Annotated[str, Form(max_length=100)]) -
         page = templates.TemplateResponse(request, "email_link.html", {"expired": True})
         page.status_code = 410
         return page
+    cookie: SessionCookie = state.session_cookie
+    response = RedirectResponse("/today", status_code=303)
+    cookie.attach(response, state.session_store.start(user_id, replacing=cookie.read(request)))
+    return response
+
+
+@router.post("/auth/email/signin", dependencies=[Depends(limit_by_address(SIGN_INS))])
+def sign_in(
+    request: Request,
+    email: Annotated[str, Form(max_length=400)],
+    password: Annotated[str, Form(max_length=400)],
+) -> Response:
+    passwords, _ = _door(request)
+    state = request.app.state
+    email = email.strip()
+    limiter: RateLimiter = state.rate_limiter
+    guesses = limiter.hit(state.email_index.key(email)[:40], GUESSES)
+    if len(password) > PASSWORD_MAX or not guesses.allowed:
+        return RedirectResponse(FAILED, status_code=303)
+    with state.db_sessions.begin() as db:
+        user_id = passwords.sign_in(db, email, password)
+    if user_id is None:
+        return RedirectResponse(FAILED, status_code=303)
     cookie: SessionCookie = state.session_cookie
     response = RedirectResponse("/today", status_code=303)
     cookie.attach(response, state.session_store.start(user_id, replacing=cookie.read(request)))

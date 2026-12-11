@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -40,6 +41,26 @@ class Passwords:
     def __init__(self, hasher: PasswordHasher, emails: EmailIndex) -> None:
         self._hasher = hasher
         self._emails = emails
+        # Checked when the address has no open password, so a miss costs the same time as a hit.
+        self._decoy = hasher.hash(secrets.token_urlsafe(16))
+
+    def sign_in(self, db: Session, email: str, password: str) -> uuid.UUID | None:
+        """The account this email and password open; a sign-up still waiting opens nothing."""
+        login = db.get(PasswordLogin, self._emails.key(email))
+        if login is None or login.user_id is None:
+            self._matches(self._decoy, password)
+            return None
+        if not self._matches(login.password_hash, password):
+            return None
+        if self._hasher.check_needs_rehash(login.password_hash):
+            login.password_hash = self._hasher.hash(password)
+        return login.user_id
+
+    def _matches(self, stored: str, password: str) -> bool:
+        try:
+            return self._hasher.verify(stored, password)
+        except (VerificationError, InvalidHashError):
+            return False
 
     def sign_up(
         self, db: Session, email: str, password: str, name: str, now: datetime
