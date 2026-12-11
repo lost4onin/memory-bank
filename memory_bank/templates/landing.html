@@ -19,7 +19,8 @@
   <input class="pill-input" id="signin-password" name="password" type="password" required maxlength="128" autocomplete="current-password">
   <button class="btn btn-primary" type="submit">Sign in with email</button>
 </form>
-<p class="quiet"><a class="btn-text" href="/auth/email/new">New here? Make a password</a></p>
+<p class="quiet"><a class="btn-text" href="/auth/email/new">New here? Make a password</a>
+  · <a class="btn-text" href="/auth/email/reset">Forgot it?</a></p>
 {% endif %}
 {% if dev_login %}
 <form method="post" action="/dev/login" class="stack">

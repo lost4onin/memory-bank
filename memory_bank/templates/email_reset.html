@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Reset the password · Cherish it{% endblock %}
+{% block main %}
+<h1 class="headline">Forgot the password?</h1>
+{% if errors %}<div class="notice" role="alert">{% for e in errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+<form method="post" action="/auth/email/reset" class="section stack">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+  <label class="label" for="email">Email</label>
+  <input class="pill-input" id="email" name="email" type="email" required maxlength="254" autocomplete="email">
+  <button class="btn btn-primary" type="submit">Send me a reset link</button>
+</form>
+<p class="quiet"><a class="btn-text" href="/">Back</a></p>
+{% endblock %}

@@ -11,13 +11,13 @@ from datetime import datetime, timedelta
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from memory_bank.auth.email_index import EmailIndex
 from memory_bank.auth.oauth import Identity
 from memory_bank.auth.users import account_for_key
-from memory_bank.db.models import PasswordLogin
+from memory_bank.db.models import PasswordLogin, SessionRow
 
 PROVIDER = "password"
 LINK_LIFETIME = timedelta(hours=1)
@@ -73,20 +73,48 @@ class Passwords:
         if login is None:
             login = PasswordLogin(email_key=key, created_at=now)
             db.add(login)
-        token = secrets.token_urlsafe(32)
         login.password_hash = password_hash
         login.display_name = name
-        login.link_hash = _digest(token)
-        login.link_expires_at = now + LINK_LIFETIME
-        return NewLink(token)
+        return _new_link(login, now)
 
     def follow_link(self, db: Session, token: str, now: datetime) -> uuid.UUID | None:
         """The account a live sign-up link opens, joined by its now verified email."""
-        login = db.scalar(select(PasswordLogin).where(PasswordLogin.link_hash == _digest(token)))
-        if login is None or login.link_expires_at is None or login.link_expires_at <= now:
+        login = _take_link(db, token, now)
+        if login is None or login.user_id is not None:
             return None
         identity = Identity(PROVIDER, login.email_key, login.display_name)
         login.user_id = account_for_key(db, identity, login.email_key, now)
-        login.link_hash = None
-        login.link_expires_at = None
         return login.user_id
+
+    def ask_reset(self, db: Session, email: str, now: datetime) -> NewLink | None:
+        """A reset link for an open password; nothing for an address without one."""
+        login = db.get(PasswordLogin, self._emails.key(email))
+        if login is None or login.user_id is None:
+            return None
+        return _new_link(login, now)
+
+    def reset(self, db: Session, token: str, password: str, now: datetime) -> uuid.UUID | None:
+        """Sets the new password and signs the account out everywhere else."""
+        login = _take_link(db, token, now)
+        if login is None or login.user_id is None:
+            return None
+        login.password_hash = self._hasher.hash(password)
+        db.execute(delete(SessionRow).where(SessionRow.user_id == login.user_id))
+        return login.user_id
+
+
+def _new_link(login: PasswordLogin, now: datetime) -> NewLink:
+    token = secrets.token_urlsafe(32)
+    login.link_hash = _digest(token)
+    login.link_expires_at = now + LINK_LIFETIME
+    return NewLink(token)
+
+
+def _take_link(db: Session, token: str, now: datetime) -> PasswordLogin | None:
+    """The login a live link belongs to. A link works once, whatever it was for."""
+    login = db.scalar(select(PasswordLogin).where(PasswordLogin.link_hash == _digest(token)))
+    if login is None or login.link_expires_at is None or login.link_expires_at <= now:
+        return None
+    login.link_hash = None
+    login.link_expires_at = None
+    return login

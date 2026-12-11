@@ -155,3 +155,48 @@ def test_ten_guesses_an_hour_then_even_the_right_password_waits(settings: Settin
         "/auth/email/signin", data={"email": "ada@example.com", "password": ADA["password"]}
     )
     assert right.headers["location"] == "/?signin=failed#sign-in"
+
+
+def _reset_token(mail: Mail) -> str:
+    found = re.search(r"https://cherish\.test/auth/email/reset/link\?token=(\S+)", mail.text)
+    assert found is not None
+    return found.group(1)
+
+
+@pytest.mark.usefixtures("engine")
+def test_a_reset_mail_leads_to_a_new_password(settings: Settings) -> None:
+    sender = FakeSender()
+    client = browser(_app(settings, sender))
+    client.post("/auth/email/new", data=ADA)
+    client.post("/auth/email/link", data={"token": _token(sender.sent[0])})
+    assert client.get("/today").status_code == 200
+    stranger = browser(client.app)  # type: ignore[arg-type]
+    asked = stranger.post("/auth/email/reset", data={"email": "ada@example.com"})
+    assert asked.status_code == 200
+    assert "Check your inbox" in asked.text
+    token = _reset_token(sender.sent[-1])
+    assert 'name="token"' in stranger.get(f"/auth/email/reset/link?token={token}").text
+    short = stranger.post("/auth/email/reset/link", data={"token": token, "password": "tiny"})
+    assert short.status_code == 422
+    done = stranger.post(
+        "/auth/email/reset/link", data={"token": token, "password": "a brand new password"}
+    )
+    assert done.status_code == 303
+    assert done.headers["location"] == "/today"
+    assert stranger.get("/today").status_code == 200
+    assert client.get("/today").status_code != 200  # the older session is gone
+    used = stranger.post("/auth/email/reset/link", data={"token": token, "password": "x" * 20})
+    assert used.status_code == 410
+    assert "run out" in used.text
+
+
+@pytest.mark.usefixtures("engine")
+def test_a_reset_for_an_unknown_address_looks_the_same_and_mails_no_link(
+    settings: Settings,
+) -> None:
+    sender = FakeSender()
+    page = browser(_app(settings, sender)).post("/auth/email/reset", data={"email": "eve@x.test"})
+    assert page.status_code == 200
+    assert "Check your inbox" in page.text
+    assert sender.sent[-1].subject == "No Cherish it password here"
+    assert "token=" not in sender.sent[-1].text
