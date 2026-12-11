@@ -48,6 +48,11 @@ class Settings(BaseSettings):
     # GitHub sign-in (OAuth app). Both or neither; unset hides the GitHub button.
     github_client_id: str | None = None
     github_client_secret: SecretStr | None = None
+    # Email and password sign-in: Resend sends the links. All three or none; unset hides it.
+    resend_api_key: SecretStr | None = None
+    email_from: str | None = Field(default=None, pattern=r"^[^\r\n]*<?[^@\s<>]+@[^@\s<>]+>?$")
+    # Where emailed links point: this site's own address, never taken from a request.
+    public_url: str | None = Field(default=None, pattern=r"^https?://[^/\s]+$")
     # LLM question top-up, the same provider and names as excuse-generator. All three or none.
     llm_base_url: str | None = Field(default=None, pattern=r"^https://\S+$")
     llm_model: str | None = None
@@ -64,6 +69,9 @@ class Settings(BaseSettings):
         "google_client_secret",
         "github_client_id",
         "github_client_secret",
+        "resend_api_key",
+        "email_from",
+        "public_url",
         "llm_base_url",
         "llm_model",
         "llm_api_key",
@@ -119,6 +127,11 @@ class Settings(BaseSettings):
             raise ValueError("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set together")
         if (self.github_client_id is None) != (self.github_client_secret is None):
             raise ValueError("GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET are set together")
+        mail = (self.resend_api_key, self.email_from, self.public_url)
+        if any(v is None for v in mail) and any(v is not None for v in mail):
+            raise ValueError("RESEND_API_KEY, EMAIL_FROM and PUBLIC_URL are set together")
+        if self.is_production and self.public_url and not self.public_url.startswith("https://"):
+            raise ValueError("PUBLIC_URL must be https in production")
         llm = (self.llm_base_url, self.llm_model, self.llm_api_key)
         if any(v is None for v in llm) and any(v is not None for v in llm):
             raise ValueError("LLM_BASE_URL, LLM_MODEL and LLM_API_KEY are set together")

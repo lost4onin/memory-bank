@@ -5,8 +5,9 @@
 <div class="prose">
   <p><strong>What we keep:</strong> your answers, the question each one belongs to, your tone setting,
   and the name your sign-in provider gives us. Not your email address: only a keyed fingerprint of it, once
-  Google or GitHub confirms it is yours, so signing in the other way opens the same account. No passwords,
-  and we never send you email.</p>
+  Google, GitHub or our emailed link confirms it is yours, so signing in another way opens the same account.
+  If you make a password, we keep only an Argon2id hash of it. The only mail we send is the sign-in mail you
+  ask for, through Resend.</p>
   <p><strong>For how long:</strong> each answer is deleted {{ retention_days }} days after you write it.
   Deleting your account removes everything at once.</p>
   <p><strong>Encryption:</strong> answers are encrypted at rest with a key made just for your account.

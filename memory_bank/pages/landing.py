@@ -26,6 +26,7 @@ def landing(request: Request, now: Now, signin: str = "") -> Response:
             "expired": expired,
             "github": "github" in state.oauth_providers,
             "google": "google" in state.oauth_providers,
+            "email": state.passwords is not None,
             "signin_failed": signin == "failed",
         },
     )

@@ -2,14 +2,17 @@
 
 from importlib.resources import files
 
+from argon2 import PasswordHasher
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from memory_bank.auth import dev, signin, web
+from memory_bank.auth import dev, email_signin, signin, web
 from memory_bank.auth.email_index import EmailIndex
+from memory_bank.auth.mail import ResendSender
 from memory_bank.auth.oauth import GitHubProvider, GoogleProvider, OAuthProvider
+from memory_bank.auth.passwords import Passwords
 from memory_bank.auth.sessions import SessionStore
 from memory_bank.clock import SystemClock
 from memory_bank.crypto import EnvelopeCipher
@@ -55,7 +58,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     sessions = make_session_factory(engine)
     app.state.clock = clock
     app.state.db_sessions = sessions
-    app.state.address_guard = AddressGuard(SqlRateLimiter(sessions, clock), signing_key)
+    limiter = SqlRateLimiter(sessions, clock)
+    app.state.rate_limiter = limiter
+    app.state.address_guard = AddressGuard(limiter, signing_key)
     app.state.session_store = SessionStore(sessions, clock, signing_key)
     app.state.session_cookie = web.SessionCookie(secure=settings.is_production)
     if settings.blob_read_write_token is not None:
@@ -67,6 +72,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.image_store = DatabaseImageStore
     app.state.cipher = EnvelopeCipher({1: settings.master_key}, current_key_id=1)
     app.state.email_index = EmailIndex(settings.master_key)
+    if settings.resend_api_key and settings.email_from and settings.public_url:
+        app.state.email_sender = ResendSender(
+            settings.resend_api_key.get_secret_value(), settings.email_from
+        )
+        app.state.passwords = Passwords(PasswordHasher(), app.state.email_index)
+    else:
+        app.state.email_sender = app.state.passwords = None
+    app.state.public_url = settings.public_url
     app.state.cron_secret = (
         settings.cron_secret.get_secret_value().encode() if settings.cron_secret else None
     )
@@ -98,6 +111,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         else None
     )
     app.include_router(web.router)
+    app.include_router(email_signin.router)
     app.include_router(signin.router)
     if app.state.development:
         app.include_router(dev.router)

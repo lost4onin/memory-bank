@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Make a password · Cherish it{% endblock %}
+{% block main %}
+<h1 class="headline">Make a password</h1>
+{% if errors %}<div class="notice" role="alert">{% for e in errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+<form method="post" action="/auth/email/new" class="section stack">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+  <label class="label" for="name">What should we call you</label>
+  <input class="pill-input" id="name" name="name" value="{{ name }}" required maxlength="80" autocomplete="nickname">
+  <label class="label" for="email">Email</label>
+  <input class="pill-input" id="email" name="email" type="email" value="{{ email }}" required maxlength="254" autocomplete="email">
+  <label class="label" for="password">Password, {{ password_min }} characters or more</label>
+  <input class="pill-input" id="password" name="password" type="password" required minlength="{{ password_min }}" maxlength="{{ password_max }}" autocomplete="new-password">
+  <button class="btn btn-primary" type="submit">Send me the link</button>
+</form>
+<p class="section">We keep a keyed hash of the address, never the address itself. The link we send is the
+only way in until you follow it.</p>
+<p class="quiet"><a class="btn-text" href="/">Back</a></p>
+{% endblock %}

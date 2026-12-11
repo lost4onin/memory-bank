@@ -27,6 +27,13 @@ def sign_ins(db: Session, user_id: uuid.UUID) -> list[str]:
 
 def account_for(db: Session, identity: Identity, emails: EmailIndex, now: datetime) -> uuid.UUID:
     email_key = None if identity.verified_email is None else emails.key(identity.verified_email)
+    return account_for_key(db, identity, email_key, now)
+
+
+def account_for_key(
+    db: Session, identity: Identity, email_key: str | None, now: datetime
+) -> uuid.UUID:
+    """`account_for` when only the verified email's key is at hand (an emailed link)."""
     known = db.scalar(
         select(LinkedIdentity).where(
             LinkedIdentity.provider == identity.provider,

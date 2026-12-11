@@ -107,6 +107,24 @@ class LinkedIdentity(Base):
     created_at: Mapped[datetime] = _ts()
 
 
+class PasswordLogin(Base):
+    """An email and password, keyed by the email's HMAC. It opens nothing until the emailed link
+    is followed; then `user_id` names the account it joined. One link is out at a time."""
+
+    __tablename__ = "password_logins"
+
+    email_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    password_hash: Mapped[str] = mapped_column(String(128))
+    display_name: Mapped[str] = mapped_column(String(80))
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    # SHA-256 of the emailed token; the token itself is only ever in the email.
+    link_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    link_expires_at: Mapped[datetime | None] = _ts()
+    created_at: Mapped[datetime] = _ts()
+
+
 class SessionRow(Base):
     __tablename__ = "sessions"
 

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Finish signing in · Cherish it{% endblock %}
+{% block main %}
+{% if expired %}
+<h1 class="headline">This link has run out</h1>
+<p class="section" role="alert">It was used already, or the hour is up. Make the password again for a fresh link.</p>
+<p class="quiet"><a class="btn-text" href="/auth/email/new">Get a new link</a></p>
+{% else %}
+<h1 class="headline">One more press</h1>
+<form method="post" action="/auth/email/link" class="section stack">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+  <input type="hidden" name="token" value="{{ token }}">
+  <button class="btn btn-primary" type="submit">Open my account</button>
+</form>
+{% endif %}
+{% endblock %}

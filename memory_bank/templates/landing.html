@@ -10,6 +10,7 @@
 <section id="sign-in" class="section stack">
 {% if github %}<a class="btn btn-primary" href="/auth/github">Continue with GitHub</a>{% endif %}
 {% if google %}<a class="btn btn-primary" href="/auth/google">Continue with Google</a>{% endif %}
+{% if email %}<a class="btn btn-primary" href="/auth/email/new">Make a password with your email</a>{% endif %}
 {% if dev_login %}
 <form method="post" action="/dev/login" class="stack">
   <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
@@ -17,7 +18,7 @@
   <input class="pill-input" id="name" name="name" required pattern="[a-z0-9-]{1,32}" autocomplete="off">
   <button class="btn btn-primary" type="submit">Sign in (development only)</button>
 </form>
-{% elif not (github or google) %}
+{% elif not (github or google or email) %}
 <p class="notice">Sign-in opens soon.</p>
 {% endif %}
 </section>

@@ -122,3 +122,32 @@ def test_the_app_wires_a_question_generator_only_when_the_llm_is_set() -> None:
 def test_github_keys_come_in_pairs() -> None:
     with pytest.raises(ValidationError):
         Settings(_env_file=None, github_client_id="gid")  # type: ignore[call-arg]
+
+
+MAIL = {
+    "resend_api_key": "re_x",
+    "email_from": "Cherish it <hi@cherish.test>",
+    "public_url": "https://cherish.test",
+}
+
+
+def test_mail_values_come_together_and_switch_the_email_door_on() -> None:
+    with pytest.raises(ValidationError, match="set together"):
+        Settings(_env_file=None, resend_api_key="re_x")  # type: ignore[call-arg, arg-type]
+    assert create_app(Settings(_env_file=None)).state.passwords is None  # type: ignore[call-arg]
+    wired = create_app(Settings(_env_file=None, **MAIL))  # type: ignore[call-arg, arg-type]
+    assert wired.state.passwords is not None
+    assert wired.state.email_sender is not None
+
+
+def test_emailed_links_point_at_https_in_production() -> None:
+    production = MAIL | {
+        "public_url": "http://cherish.test",
+        "environment": "production",
+        "database_url": "postgresql://u:p@h/d",
+        "session_secret": "s" * 32,
+        "cron_secret": "c" * 16,
+        "encryption_master_key": "A" * 43 + "=",
+    }
+    with pytest.raises(ValidationError, match="https"):
+        Settings(_env_file=None, **production)  # type: ignore[call-arg, arg-type]

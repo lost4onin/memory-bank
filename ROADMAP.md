@@ -41,7 +41,8 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 ## To do
 
 - [x] S10 GitHub sign-in: `GitHubProvider` on the same port, PKCE, no scope, account keyed by the numeric GitHub id; switches on with `GITHUB_CLIENT_ID`/`SECRET` (live check waits on the OAuth apps)
-- [ ] Email and password sign-in: hashed passwords, verification and reset mail through Resend (needs `RESEND_API_KEY` and a verified domain)
+- [x] Email sign-up: Argon2id hashes, `EmailSender` port and Resend adapter, a one-hour link that joins the account holding that verified email (migration 6); switches on with `RESEND_API_KEY`, `EMAIL_FROM` and `PUBLIC_URL`
+- [ ] Email sign-in with the password, and password reset by emailed link
 - [x] One account per verified email across Google and GitHub: `identities` table (migration 5), HMAC email index, verified emails only (Google `email_verified`, GitHub verified primary); password accounts join once their sign-up link is clicked
 - [x] S11 Google sign-in: `OAuthProvider` port, Authlib code flow with PKCE, ten-minute state cookie, rate-limited callback, account found or opened by Google id
 - [x] S19 rest: Vercel Blob private-store adapter (HTTP API v13, 10 s timeout, owner-prefixed pathnames), full-size plan, a store outage is 503 and never a lost answer; live check waits on `BLOB_READ_WRITE_TOKEN`

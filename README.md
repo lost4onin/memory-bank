@@ -49,6 +49,8 @@ Vercel Hobby, Python 3.12 (`.python-version`); Vercel finds the app through `[to
    GitHub sign-in: an OAuth app per site with the callback `https://<site>/auth/github/callback`;
    set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. Google and GitHub sign-ins with the same
    verified email share one account (the email itself is never stored, only an HMAC of it).
+   Email and password: a Resend key and a sender on a domain verified there; set `RESEND_API_KEY`,
+   `EMAIL_FROM` and `PUBLIC_URL` (the site's own https address, used in the emailed links).
 3. Set `ENVIRONMENT=production`, `SESSION_SECRET`, `ENCRYPTION_MASTER_KEY`, `CRON_SECRET`, and the
    three `VAPID_*` values for reminders (`.env.example` says how to make each).
 4. Run `python tasks.py migrate` once with the production `DATABASE_URL`, and again after a release
