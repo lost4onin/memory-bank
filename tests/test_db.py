@@ -8,11 +8,11 @@ from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, func, select, text
+from sqlalchemy import Engine, event, func, select, text
 from sqlalchemy.exc import IntegrityError, StatementError
 from sqlalchemy.orm import Session
 
-from memory_bank.db.engine import make_engine
+from memory_bank.db.engine import limit_statements, make_engine
 from memory_bank.db.models import (
     Answer,
     AnswerKind,
@@ -91,6 +91,26 @@ def test_migrations_match_models_on_postgres() -> None:
     engine = make_engine(settings.database_url)
     migrate(engine)
     _assert_migrations_match_models(engine)
+    with engine.connect() as connection:
+        assert connection.scalar(text("SHOW statement_timeout")) == "8s"
+
+
+def test_postgres_startup_carries_nothing_a_pooler_refuses() -> None:
+    engine = make_engine("postgresql+psycopg://u:p@localhost/x")
+    sent: dict[str, object] = {}
+
+    @event.listens_for(engine, "do_connect")
+    def _capture(
+        _dialect: object, _record: object, _args: object, params: dict[str, object]
+    ) -> None:
+        sent.update(params)
+        raise ConnectionRefusedError
+
+    with pytest.raises(ConnectionRefusedError):
+        engine.connect()
+    assert "options" not in sent
+    assert sent["connect_timeout"] == 5
+    assert event.contains(engine, "begin", limit_statements)
 
 
 def test_scoped_repository_hides_other_users_rows(db: Session) -> None:
