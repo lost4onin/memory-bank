@@ -54,6 +54,13 @@ def test_production_requires_a_real_session_secret() -> None:
         )
 
 
+def test_a_startup_error_names_the_setting_and_quotes_no_value() -> None:
+    with pytest.raises(ValidationError, match="VAPID_SUBJECT is required") as caught:
+        Settings(_env_file=None, vapid_public_key="pub-value", vapid_private_key="hush-value")  # type: ignore[call-arg, arg-type]
+    assert "pub-value" not in str(caught.value)
+    assert "hush-value" not in str(caught.value)
+
+
 def test_secrets_do_not_leak_through_repr() -> None:
     settings = Settings(_env_file=None, session_secret=SecretStr("y" * 40))  # type: ignore[call-arg]
     assert "y" * 40 not in repr(settings)

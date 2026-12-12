@@ -17,7 +17,11 @@ Environment = Literal["development", "test", "production"]
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env.local", env_file_encoding="utf-8", extra="ignore", frozen=True
+        env_file=".env.local",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        frozen=True,
+        hide_input_in_errors=True,  # a startup error lands in the logs; it must not quote values
     )
 
     environment: Environment = "development"
