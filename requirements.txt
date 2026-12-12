@@ -12,3 +12,5 @@ tzdata==2026.6
 pywebpush==2.5.0
 authlib==1.9.11
 argon2-cffi==25.1.0
+python-multipart==0.0.34
+requests==2.34.2
