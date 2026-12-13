@@ -59,6 +59,7 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [x] Streak pill on Today (days answered in a row; a skip or a missed day resets it) opening `/streak`: current, longest, days missed over the past year, a 12-week map; Menu links to it
 - [x] S32 README deploy notes, five ADRs (`docs/adr`), Vercel entrypoint in `pyproject.toml`, Python pinned; CI and `pip-audit` were already in
 - [x] Production start: form parser and `requests` pinned (a clean install could not import the app), statement timeout set per transaction (Neon's pooled address refuses it at startup), startup errors quote no values
+- [x] The whole suite also runs on a real Postgres (`TEST_DATABASE_URL`), locally and in CI; migrations 4 to 6 rehearsed there with rows in place
 - [ ] SZ final review and fixes (S33)
 
 ## Next up

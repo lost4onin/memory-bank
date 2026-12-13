@@ -1,10 +1,11 @@
+import os
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import Engine
+from sqlalchemy import Engine, make_url, text
 from sqlalchemy.orm import Session
 
 from memory_bank.db.engine import make_engine, make_session_factory
@@ -20,11 +21,27 @@ def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("markers", "postgres: needs TEST_DATABASE_URL (a real Postgres)")
 
 
+def _wipe(url: str) -> None:
+    if make_url(url).host not in {"localhost", "127.0.0.1"}:
+        pytest.exit("TEST_DATABASE_URL is wiped before every test: local databases only", 2)
+    engine = make_engine(url)
+    with engine.begin() as connection:
+        connection.execute(text("DROP SCHEMA public CASCADE"))
+        connection.execute(text("CREATE SCHEMA public"))
+
+
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
-    return Settings(  # type: ignore[call-arg]
-        _env_file=None, environment="test", database_url=f"sqlite:///{tmp_path / 'test.db'}"
+    """An empty database per test: a SQLite file, or the Postgres in TEST_DATABASE_URL."""
+    postgres = os.environ.get("TEST_DATABASE_URL")
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None,
+        environment="test",
+        database_url=postgres or f"sqlite:///{tmp_path / 'test.db'}",
     )
+    if postgres:
+        _wipe(settings.database_url)
+    return settings
 
 
 def migrate(engine: Engine) -> None:

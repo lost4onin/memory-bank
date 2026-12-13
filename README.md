@@ -17,6 +17,8 @@ py -3.12 -m venv .venv
 .venv\Scripts\python tasks.py dev
 ```
 
+Tests use SQLite, or a local throwaway Postgres named in `TEST_DATABASE_URL` (wiped before every test). CI runs both.
+
 Until GitHub sign-in exists, development builds sign in with any lowercase name via
 `POST /dev/login` (never mounted in production).
 

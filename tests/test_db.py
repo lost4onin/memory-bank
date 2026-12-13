@@ -29,7 +29,7 @@ from memory_bank.db.scoped import UserScopedRepository
 from memory_bank.main import create_app
 from memory_bank.questions.tones import Tone
 from memory_bank.settings import Settings
-from tests.conftest import ROOT, migrate
+from tests.conftest import ROOT
 
 NOW = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
 
@@ -86,11 +86,7 @@ def test_migrations_build_exactly_the_models(engine: Engine) -> None:
 
 @pytest.mark.postgres
 @pytest.mark.skipif("TEST_DATABASE_URL" not in os.environ, reason="no Postgres configured")
-def test_migrations_match_models_on_postgres() -> None:
-    settings = Settings(_env_file=None, database_url=os.environ["TEST_DATABASE_URL"])  # type: ignore[call-arg]
-    engine = make_engine(settings.database_url)
-    migrate(engine)
-    _assert_migrations_match_models(engine)
+def test_postgres_limits_every_transaction(engine: Engine) -> None:
     with engine.connect() as connection:
         assert connection.scalar(text("SHOW statement_timeout")) == "8s"
 
@@ -204,7 +200,8 @@ def test_migration_5_moves_each_sign_in_to_identities(settings: Settings) -> Non
         row = db.scalars(select(LinkedIdentity)).one()
         assert (row.provider, row.subject, row.user_id) == ("google", "g-1", user_id)
         assert db.get_one(User, user_id).email_key is None
-        # Rebuilding `users` must not cascade into its children, and foreign keys come back on.
+        # Rebuilding `users` must not cascade into its children.
         assert db.get_one(SessionRow, "s1").user_id == user_id
-        assert db.execute(text("PRAGMA foreign_keys")).scalar() == 1
+        if engine.dialect.name == "sqlite":  # and foreign keys come back on
+            assert db.execute(text("PRAGMA foreign_keys")).scalar() == 1
     engine.dispose()
