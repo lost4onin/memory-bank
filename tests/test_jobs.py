@@ -1,4 +1,5 @@
 import io
+import os
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
@@ -26,7 +27,7 @@ from memory_bank.db.models import (
 )
 from memory_bank.images.storage import DATABASE, UsageLedger
 from memory_bank.images.store import DatabaseImageStore
-from memory_bank.jobs import daily_steps, run_daily
+from memory_bank.jobs import StepResult, daily_steps, run_daily
 from memory_bank.main import create_app
 from memory_bank.questions.tones import Tone
 from memory_bank.settings import Settings
@@ -105,6 +106,22 @@ def test_a_second_trigger_the_same_day_does_nothing_twice(engine: Engine, db: Se
     assert {r.status for r in first} == {"done"}
     assert {r.status for r in again} == {"skipped"}
     assert _count(db, JobRun) == len(STEPS)
+
+
+@pytest.mark.postgres
+@pytest.mark.skipif("TEST_DATABASE_URL" not in os.environ, reason="SQLite has no row locks")
+def test_a_trigger_landing_mid_step_leaves_it_alone(engine: Engine, db: Session) -> None:
+    sessions = make_session_factory(engine)
+    echoes: list[StepResult] = []
+
+    def nudge(_: Session, now: datetime) -> str:
+        if not echoes:  # the cron fires again while the first run is still sending
+            echoes.extend(run_daily(sessions, now, {"nudge": nudge}))
+        return "sent=1"
+
+    assert run_daily(sessions, NOW, {"nudge": nudge}) == [StepResult("nudge", "done", "sent=1")]
+    assert echoes == [StepResult("nudge", "skipped", "already running")]
+    assert db.scalar(select(JobRun.status)) == "done"
 
 
 def test_a_failed_step_is_recorded_and_retried(engine: Engine, db: Session) -> None:

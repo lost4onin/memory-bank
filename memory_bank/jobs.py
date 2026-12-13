@@ -1,15 +1,16 @@
-"""The once-a-day job. Each step runs in its own transaction and records itself in
-`job_runs` under (step, date): a second trigger the same day skips finished steps and
-retries failed ones."""
+"""The once-a-day job. Each step runs in its own transaction, holding its (step, date) row
+in `job_runs`: a second trigger the same day skips finished steps and those another trigger
+is still running, and retries failed ones."""
 
 import logging
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from functools import partial
 
 from sqlalchemy import delete, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from memory_bank.answers import RETENTION
@@ -123,32 +124,47 @@ class StepResult:
     detail: str
 
 
+def _open_run(sessions: sessionmaker[Session], name: str, day: date) -> None:
+    """Make sure the day's row is there for `_claim` to lock."""
+    try:
+        with sessions.begin() as db:
+            if db.get(JobRun, (name, day)) is None:
+                db.add(JobRun(job=name, run_date=day, status="pending"))
+    except IntegrityError:
+        log.info("another trigger opened the step first", extra={"step": name})
+
+
+def _claim(db: Session, name: str, day: date) -> JobRun | None:
+    """The row, locked until the transaction ends; None while another trigger holds it."""
+    return db.scalar(
+        select(JobRun)
+        .where(JobRun.job == name, JobRun.run_date == day)
+        .with_for_update(skip_locked=True)
+    )
+
+
 def run_daily(
     sessions: sessionmaker[Session], now: datetime, steps: dict[str, Step]
 ) -> list[StepResult]:
     results = []
     for name, step in steps.items():
-        with sessions() as db:
-            done = db.scalar(
-                select(JobRun).where(
-                    JobRun.job == name, JobRun.run_date == now.date(), JobRun.status == "done"
-                )
-            )
-        if done is not None:
-            results.append(StepResult(name, "skipped", done.detail))
-            continue
+        _open_run(sessions, name, now.date())
         try:
             with sessions.begin() as db:
-                detail = step(db, now)
-                db.merge(JobRun(job=name, run_date=now.date(), status="done", detail=detail))
-            results.append(StepResult(name, "done", detail))
+                run = _claim(db, name, now.date())
+                if run is None:
+                    results.append(StepResult(name, "skipped", "already running"))
+                    continue
+                if run.status == "done":
+                    results.append(StepResult(name, "skipped", run.detail))
+                    continue
+                run.detail = step(db, now)
+                run.status = "done"
+            results.append(StepResult(name, "done", run.detail))
         except Exception as exc:  # recorded and reported, then the next step still runs
-            log.warning("daily step failed", extra={"step": name, "error": type(exc).__name__})
+            error = type(exc).__name__
+            log.warning("daily step failed", extra={"step": name, "error": error})
             with sessions.begin() as db:
-                db.merge(
-                    JobRun(
-                        job=name, run_date=now.date(), status="failed", detail=type(exc).__name__
-                    )
-                )
-            results.append(StepResult(name, "failed", type(exc).__name__))
+                db.merge(JobRun(job=name, run_date=now.date(), status="failed", detail=error))
+            results.append(StepResult(name, "failed", error))
     return results
