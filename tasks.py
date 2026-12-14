@@ -14,6 +14,7 @@ TASKS: dict[str, list[list[str]]] = {
             "node",
             "--test",
             "tests/js/compress.test.mjs",
+            "tests/js/photo.test.mjs",
             "tests/js/draft.test.mjs",
             "tests/js/send.test.mjs",
             "tests/js/outbox.test.mjs",

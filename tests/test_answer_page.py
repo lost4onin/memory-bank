@@ -167,6 +167,8 @@ def test_the_page_shrinks_photos_with_the_plan_limits(client: TestClient) -> Non
     assert 'aria-live="polite"' in page
     assert 'data-draft-key="' in page
     assert 'id="text-count"' in page
+    for part in ("photo-chosen", "photo-thumb", "photo-name", "photo-remove"):
+        assert f'id="{part}"' in page
     module = client.get("/static/compress.mjs")
     assert module.headers["content-type"].startswith("text/javascript")
 

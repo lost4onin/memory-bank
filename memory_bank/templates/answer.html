@@ -21,6 +21,11 @@
   <input class="file-input" id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help photo-status"
     data-long-edge="{{ photo_limits.long_edge }}" data-target-bytes="{{ photo_limits.target_bytes }}" data-max-bytes="{{ max_photo_bytes }}" data-too-large="{{ too_large }}">
   <p class="quiet" id="photo-help">JPEG, PNG or WebP, up to {{ max_photo_mb }} MB. It is shrunk and its location data removed.</p>
+  <div class="photo-chosen" id="photo-chosen" hidden>
+    <img id="photo-thumb" alt="The photo you chose" width="72" height="72">
+    <span id="photo-name"></span>
+    <button class="btn-text" id="photo-remove" type="button">Remove</button>
+  </div>
   <p class="quiet" id="photo-status" aria-live="polite"></p>
   {% endif %}
   {% if error %}<p class="notice" id="error" role="alert">{{ error }}</p>{% endif %}

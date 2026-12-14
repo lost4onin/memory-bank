@@ -2,10 +2,11 @@
 // save without leaving the page, so a failed save loses nothing. Without this script the
 // form still posts as it is; the photo just goes unshrunk.
 import { setBusy } from "./busy.mjs";
-import { compress, formatSize } from "./compress.mjs";
+import { compress } from "./compress.mjs";
 import { counter, forget, forgetOthers, keep, restore } from "./draft.mjs";
 import { openOutboxOrNull } from "./idb.mjs";
 import { entryFrom } from "./outbox.mjs";
+import { chosenCard, photoPicker } from "./photo.mjs";
 import { sendAnswer } from "./send.mjs";
 
 const input = document.getElementById("photo");
@@ -21,36 +22,22 @@ function encode(bitmap, width, height, quality) {
   });
 }
 
-async function shrink() {
-  const file = input.files && input.files[0];
-  status.textContent = "";
-  if (!file) return;
-  if (file.size > Number(input.dataset.maxBytes)) {
-    input.value = "";
-    status.textContent = input.dataset.tooLarge;
-    return;
-  }
-  status.textContent = "Shrinking the photo…";
-  try {
-    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const image = { width: bitmap.width, height: bitmap.height, encode: (w, h, q) => encode(bitmap, w, h, q) };
-    const blob = await compress(image, Number(input.dataset.longEdge), Number(input.dataset.targetBytes));
-    bitmap.close();
-    if (blob.type !== "image/webp" || blob.size >= file.size) {
-      status.textContent = `${formatSize(file.size)}, sent as it is`;
-      return;
-    }
-    const transfer = new DataTransfer();
-    transfer.items.add(new File([blob], "photo.webp", { type: "image/webp" }));
-    input.files = transfer.files;
-    status.textContent = `${formatSize(file.size)} to ${formatSize(blob.size)}`;
-  } catch {
-    status.textContent = `${formatSize(file.size)}, sent as it is`;
-  }
+async function shrink(file) {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const image = { width: bitmap.width, height: bitmap.height, encode: (w, h, q) => encode(bitmap, w, h, q) };
+  const blob = await compress(image, Number(input.dataset.longEdge), Number(input.dataset.targetBytes));
+  bitmap.close();
+  if (blob.type !== "image/webp" || blob.size >= file.size) return null;
+  const transfer = new DataTransfer();
+  transfer.items.add(new File([blob], "photo.webp", { type: "image/webp" }));
+  return transfer.files;
 }
 
 if (input && status && "createImageBitmap" in window && "DataTransfer" in window) {
-  input.addEventListener("change", shrink);
+  const [box, image, name] = ["photo-chosen", "photo-thumb", "photo-name"].map((id) => document.getElementById(id));
+  const picker = photoPicker({ input, status, card: chosenCard({ box, image, name }), shrink });
+  input.addEventListener("change", picker.pick);
+  document.getElementById("photo-remove").addEventListener("click", picker.remove);
 }
 
 function localStorageOrNull() {
