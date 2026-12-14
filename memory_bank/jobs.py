@@ -3,7 +3,6 @@ in `job_runs`: a second trigger the same day skips finished steps and those anot
 is still running, and retries failed ones."""
 
 import logging
-import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -16,8 +15,9 @@ from sqlalchemy.orm import Session, sessionmaker
 from memory_bank.answers import RETENTION
 from memory_bank.crypto import EnvelopeCipher
 from memory_bank.db.models import Answer, Assignment, JobRun, RateLimit
+from memory_bank.images.photos import discard
 from memory_bank.images.storage import StoragePlan, UsageLedger
-from memory_bank.images.store import ImageStore, StoreUnavailable
+from memory_bank.images.store import ImageStore
 from memory_bank.images.trash import empty_trash
 from memory_bank.push.daily import send_reminders
 from memory_bank.push.sender import PushSender
@@ -42,27 +42,13 @@ def purge_expired_photos(image_store: Callable[[Session], ImageStore], plan: Sto
         ).all()
         held = 0
         for answer_id, user_id, ref in expired:
-            if ref is not None and not _discard(store, ledger, user_id, ref, now):
+            if ref is not None and discard(store, ledger, user_id, ref, now) is not None:
                 held += 1
                 continue
             db.execute(update(Answer).where(Answer.id == answer_id).values(image_ref=None))
         return f"photos={len(expired) - held} held={held}"
 
     return step
-
-
-def _discard(
-    store: ImageStore, ledger: UsageLedger, user_id: uuid.UUID, ref: str, now: datetime
-) -> bool:
-    """False when the store did not answer; the photo waits for the next run."""
-    sealed = store.get(user_id, ref)
-    if isinstance(sealed, StoreUnavailable):
-        return False
-    if sealed is not None:
-        if isinstance(store.delete(user_id, ref), StoreUnavailable):
-            return False
-        ledger.release(user_id, len(sealed), now)
-    return True
 
 
 def purge_expired_answers(db: Session, now: datetime) -> str:

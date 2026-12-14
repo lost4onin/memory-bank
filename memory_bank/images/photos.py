@@ -49,3 +49,19 @@ class Photos:
             return sealed
         plain = self._cipher.decrypt(user_id, sealed)
         return None if isinstance(plain, CryptoError) else plain
+
+
+def discard(
+    store: ImageStore, ledger: UsageLedger, user_id: uuid.UUID, ref: str, now: datetime
+) -> StoreUnavailable | None:
+    """Deletes a photo and gives its bytes back to the quota. If the store does not answer,
+    nothing changes and the same call may work later."""
+    sealed = store.get(user_id, ref)
+    if isinstance(sealed, StoreUnavailable):
+        return sealed
+    if sealed is not None:
+        refused = store.delete(user_id, ref)
+        if refused is not None:
+            return refused
+        ledger.release(user_id, len(sealed), now)
+    return None
