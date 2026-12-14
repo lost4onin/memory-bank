@@ -7,6 +7,7 @@ from enum import StrEnum
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse, Response
+from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException
 
 from memory_bank.logs import request_id_var
@@ -80,6 +81,12 @@ async def _validation_error(_: Request, __: Exception) -> JSONResponse:
     return error_response(422, ErrorKind.VALIDATION)
 
 
+async def _database_down(_: Request, exc: Exception) -> JSONResponse:
+    """No connection, a dropped one, or a statement past its time limit: worth another try."""
+    log.error("database unavailable", exc_info=exc)
+    return error_response(503, ErrorKind.UNAVAILABLE)
+
+
 async def _unhandled(_: Request, exc: Exception) -> JSONResponse:
     log.error("unhandled error", exc_info=exc)
     return error_response(500, ErrorKind.INTERNAL)
@@ -99,4 +106,5 @@ async def crash_guard(
 def install_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(HTTPException, _http_error)
     app.add_exception_handler(RequestValidationError, _validation_error)
+    app.add_exception_handler(OperationalError, _database_down)
     app.middleware("http")(crash_guard)
