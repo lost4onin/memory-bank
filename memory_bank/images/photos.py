@@ -50,6 +50,9 @@ class Photos:
         plain = self._cipher.decrypt(user_id, sealed)
         return None if isinstance(plain, CryptoError) else plain
 
+    def remove(self, user_id: uuid.UUID, ref: str, now: datetime) -> StoreUnavailable | None:
+        return discard(self._store, self._ledger, user_id, ref, now)
+
 
 def discard(
     store: ImageStore, ledger: UsageLedger, user_id: uuid.UUID, ref: str, now: datetime

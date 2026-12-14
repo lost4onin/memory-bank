@@ -48,7 +48,10 @@ def _photo_block(request: Request, db: Session, user: User) -> str:
 
 
 def _quota_message(plan: StoragePlan) -> str:
-    return f"Your {plan.user_quota // MB} MB of photo space is full. Text answers still work."
+    return (
+        f"Your {plan.user_quota // MB} MB of photo space is full. Text answers still work, and "
+        "deleting an old photo from its day in the archive makes room."
+    )
 
 
 def _form(

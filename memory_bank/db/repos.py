@@ -3,6 +3,7 @@
 import uuid
 from collections.abc import Sequence
 from datetime import date, datetime
+from typing import cast
 
 from sqlalchemy import delete, exists, select
 
@@ -58,6 +59,12 @@ class Answers(UserScopedRepository[Answer]):
         """The photo of an answer this user still keeps."""
         answer = self._first(Answer.id == answer_id, Answer.expires_at > now)
         return None if answer is None else answer.image_ref
+
+    def hold(self, answer_id: uuid.UUID, now: datetime) -> Answer | None:
+        """An answer still kept, locked until the transaction ends: of two taps at once, the
+        second waits and sees what the first changed."""
+        query = self._select().where(Answer.id == answer_id, Answer.expires_at > now)
+        return cast("Answer | None", self._session.scalar(query.with_for_update()))
 
 
 class Reports(UserScopedRepository[Report]):

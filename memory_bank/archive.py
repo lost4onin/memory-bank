@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from memory_bank.answers import RETENTION
 from memory_bank.crypto import CryptoError, EnvelopeCipher
-from memory_bank.db.models import Answer, Assignment, Question, User
+from memory_bank.db.models import Answer, AnswerKind, Assignment, Question, User
 from memory_bank.questions.tones import Tone
 from memory_bank.today import local_day
 
@@ -29,6 +29,7 @@ class Entry:
     text: str
     expires_in_days: int | None
     has_photo: bool = False
+    photo_deleted: bool = False
 
     @property
     def skipped(self) -> bool:
@@ -92,6 +93,9 @@ class Archive:
                 if answer is None
                 else (local_day(answer.expires_at, self._user.time_zone) - self._today).days,
                 has_photo=answer is not None and answer.image_ref is not None,
+                photo_deleted=answer is not None
+                and answer.kind is AnswerKind.IMAGE
+                and answer.image_ref is None,
             )
             for assignment, question, answer in rows
         ]

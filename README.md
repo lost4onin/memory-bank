@@ -29,6 +29,7 @@ warning once photo uploads have paused. Each step runs at most once a day.
 
 Photo storage budget (`memory_bank/images/storage.py`): 8 MB per user, and uploads pause for
 everyone at 80% of a 400 MB ceiling, 40% of Neon's free 1 GB. Settings shows each user's usage.
+A photo can be deleted early from its day in the archive, which gives its space back.
 An answer can carry one photo: re-encoded to WebP (800 px, 120 KB at most), encrypted, kept in Postgres.
 With `BLOB_READ_WRITE_TOKEN` (a private Vercel Blob store) photos go there instead: 1280 px, 400 KB at most,
 25 MB per user, uploads paused at 80% of Hobby's 1 GB. Photos already in Postgres are not moved.

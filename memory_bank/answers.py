@@ -98,6 +98,23 @@ class AnswerService:
         return Saved(answer.id, answer.expires_at)
 
 
+def remove_photo(
+    db: Session, user_id: uuid.UUID, answer_id: uuid.UUID, photos: Photos, now: datetime
+) -> StoreUnavailable | None:
+    """Lets go of an answer's photo early. The words stay, and so does the day: an answer that
+    was only a photo is still an answer. Safe to repeat; without a photo it does nothing."""
+    answer = Answers(db, user_id).hold(answer_id, now)
+    if answer is None or answer.image_ref is None:
+        return None
+    refused = photos.remove(user_id, answer.image_ref, now)
+    if refused is not None:
+        return refused
+    answer.image_ref = None
+    if answer.kind is AnswerKind.BOTH:
+        answer.kind = AnswerKind.TEXT
+    return None
+
+
 def _kind(has_text: bool, has_photo: bool) -> AnswerKind:
     if has_text and has_photo:
         return AnswerKind.BOTH

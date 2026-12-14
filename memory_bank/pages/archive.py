@@ -1,11 +1,13 @@
-"""The archive list."""
+"""The archive list, one day in full, and its photo."""
 
 import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import RedirectResponse
 from starlette.responses import Response
 
+from memory_bank.answers import remove_photo
 from memory_bank.archive import Archive
 from memory_bank.db.repos import Answers
 from memory_bank.images.store import StoreUnavailable
@@ -51,3 +53,16 @@ def entry_photo(
     return Response(
         data, media_type="image/webp", headers={"Cache-Control": "private, max-age=86400"}
     )
+
+
+@router.post("/archive/{answer_id}/photo/delete")
+def delete_photo(
+    request: Request, answer_id: uuid.UUID, user: CurrentUser, db: Db, now: Now, photos: PhotoDesk
+) -> Response:
+    entry = Archive(db, user, now, request.app.state.cipher).entry(answer_id)
+    if entry is None:
+        raise HTTPException(404)
+    if remove_photo(db, user.id, answer_id, photos, now) is not None:
+        context = {"entry": entry, "store_down": True}
+        return templates.TemplateResponse(request, "entry.html", context, status_code=503)
+    return RedirectResponse(f"/archive/{answer_id}", status_code=303)
