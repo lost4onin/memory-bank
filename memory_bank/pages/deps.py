@@ -24,7 +24,9 @@ def db_session(request: Request) -> Iterator[Session]:
         yield session
 
 
-Db = Annotated[Session, Depends(db_session)]
+# "function" scope commits before the reply leaves; the default commits after it, when the page has
+# already been told "saved" and a failed commit has nobody left to tell.
+Db = Annotated[Session, Depends(db_session, scope="function")]
 
 
 def current_user(user_id: UserId, db: Db) -> User:
