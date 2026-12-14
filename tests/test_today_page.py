@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from memory_bank.db.models import LinkedIdentity, Question, QuestionSource, QuestionStatus, User
 from memory_bank.main import create_app
 from memory_bank.mascots import load_cycle, mascot_for
+from memory_bank.pages.today import REPORTS
 from memory_bank.questions.tones import Tone
 from memory_bank.settings import Settings
 from tests.web import browser, signed_in
@@ -71,6 +72,11 @@ def test_report_then_the_page_says_so(client: TestClient) -> None:
     page = client.get("/today").text
     assert "Report sent." in page
     assert 'action="/today/report"' not in page
+
+
+def test_reports_are_rate_limited(client: TestClient) -> None:
+    statuses = [client.post("/today/report").status_code for _ in range(REPORTS.max_hits + 1)]
+    assert statuses == [303] * REPORTS.max_hits + [429]
 
 
 def test_an_empty_pool_is_explained(settings: Settings, engine: Engine) -> None:

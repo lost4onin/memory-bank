@@ -1,14 +1,18 @@
 """Today: the sealed card, then skip or report."""
 
-from fastapi import APIRouter, Request
+from datetime import timedelta
+
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 from starlette.responses import Response
 
 from memory_bank.pages.deps import CurrentUser, Db, Now, mascot, templates
 from memory_bank.pages.streak import load_streak
+from memory_bank.security.ratelimit import Limit, limit_by_address
 from memory_bank.today import TodayService, local_day
 
 router = APIRouter()
+REPORTS = Limit("report", max_hits=10, window=timedelta(hours=1))
 
 
 @router.get("/today")
@@ -35,7 +39,7 @@ def skip(user: CurrentUser, db: Db, now: Now) -> Response:
     return RedirectResponse("/today", status_code=303)
 
 
-@router.post("/today/report")
+@router.post("/today/report", dependencies=[Depends(limit_by_address(REPORTS))])
 def report(user: CurrentUser, db: Db, now: Now) -> Response:
     TodayService(db, user, now).report()
     return RedirectResponse("/today", status_code=303)
