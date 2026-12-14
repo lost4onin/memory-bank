@@ -64,6 +64,7 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 - [x] Replies wait for the commit (a failed one used to be announced as saved); a database that does not answer is a 503; reports are rate limited
 - [x] S24 rest: an old photo can be deleted from its day in the archive, its space comes back, the words and the day stay
 - [x] S17 rest: the answer page shows the chosen photo with a Remove button; a slow first photo no longer replaces the second
+- [x] S31 rest: photo space bar on the answer page and in Settings; the year-ago card offers the export before the answer expires
 - [ ] SZ final review and fixes (S33)
 
 ## Next up

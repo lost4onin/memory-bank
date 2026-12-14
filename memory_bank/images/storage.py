@@ -58,6 +58,15 @@ class Usage:
     count: int
 
 
+@dataclass(frozen=True)
+class Meter:
+    """A user's photo space, as the pages show it."""
+
+    used_mb: float
+    quota_mb: int
+    percent: int
+
+
 class UsageLedger:
     def __init__(self, db: Session, plan: StoragePlan) -> None:
         self._db = db
@@ -69,6 +78,10 @@ class UsageLedger:
 
     def of_user(self, user_id: uuid.UUID) -> Usage:
         return self._row(str(user_id))
+
+    def meter(self, user_id: uuid.UUID) -> Meter:
+        used, quota = self.of_user(user_id).bytes, self._plan.user_quota
+        return Meter(used / MB, quota // MB, min(100, round(100 * used / quota)))
 
     def overall(self) -> Usage:
         return self._row(GLOBAL_SCOPE)

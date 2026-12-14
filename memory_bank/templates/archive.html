@@ -13,6 +13,7 @@
   <h3 class="entry-question"><a href="/archive/{{ year_ago.answer_id }}">{{ year_ago.question }}</a></h3>
   <p class="entry-preview">{{ year_ago.preview }}</p>
   <p class="entry-note">{{ e.kept(year_ago.expires_in_days) }}</p>
+  <a class="btn-text btn-inline" href="/settings/export">Export before it goes</a>
 </section>
 {% endif %}
 {% for month in months %}

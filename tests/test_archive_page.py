@@ -1,6 +1,6 @@
 import io
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,6 +12,7 @@ from memory_bank.db.models import Question, QuestionSource, QuestionStatus
 from memory_bank.main import create_app
 from memory_bank.questions.tones import Tone
 from memory_bank.settings import Settings
+from tests.fakes import FakeClock
 from tests.web import answer_fields, signed_in
 
 
@@ -60,6 +61,21 @@ def test_other_people_see_their_own_empty_archive(
     _save(client, "Biscuit")
     other = signed_in(create_app(settings), "bob")
     assert "Biscuit" not in other.get("/archive").text
+
+
+def test_last_years_answer_comes_with_a_way_to_keep_it(
+    client: TestClient, settings: Settings
+) -> None:
+    app = create_app(settings)
+    clock = app.state.clock = FakeClock(datetime(2025, 12, 14, 9, 0, tzinfo=UTC))
+    later = signed_in(app, "bob")
+    _save(later, "Biscuit")
+    assert "A year ago today" not in later.get("/archive").text
+    clock.advance(timedelta(days=365))
+    page = later.get("/archive").text
+    assert "A year ago today" in page
+    assert "Expires tomorrow" in page
+    assert 'href="/settings/export">Export before it goes</a>' in page
 
 
 def test_search_filters_and_explains_a_miss(client: TestClient) -> None:

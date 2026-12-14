@@ -13,7 +13,7 @@ from memory_bank.archive import Archive
 from memory_bank.auth.users import sign_ins
 from memory_bank.auth.web import SessionCookie
 from memory_bank.db.repos import Answers
-from memory_bank.images.storage import MB, StoragePlan, UsageLedger
+from memory_bank.images.storage import UsageLedger
 from memory_bank.images.store import StoreUnavailable
 from memory_bank.pages.deps import CurrentUser, Db, Now, PhotoDesk, templates
 from memory_bank.push.subscriptions import REMINDER_TIME_UTC
@@ -28,8 +28,7 @@ CONFIRM = "delete"
 @router.get("/settings")
 def settings_page(request: Request, user: CurrentUser, db: Db) -> Response:
     saved = request.query_params.get("saved") == "1"
-    plan: StoragePlan = request.app.state.storage_plan
-    ledger = UsageLedger(db, plan)
+    ledger = UsageLedger(db, request.app.state.storage_plan)
     return templates.TemplateResponse(
         request,
         "settings.html",
@@ -39,8 +38,7 @@ def settings_page(request: Request, user: CurrentUser, db: Db) -> Response:
             "saved": saved,
             "confirm": CONFIRM,
             "wrong_confirm": request.query_params.get("confirm") == "wrong",
-            "photo_mb": ledger.of_user(user.id).bytes / MB,
-            "quota_mb": plan.user_quota // MB,
+            "photo_space": ledger.meter(user.id),
             "uploads_paused": ledger.paused(),
             "push_key": request.app.state.vapid_public_key,
             "push_enabled": user.push_enabled,

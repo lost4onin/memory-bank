@@ -68,6 +68,7 @@ def _form(
             "client_key": uuid.uuid4(),
             "max_text": MAX_TEXT,
             "photo_block": _photo_block(request, db, user),
+            "photo_space": UsageLedger(db, request.app.state.storage_plan).meter(user.id),
             "max_photo_mb": MAX_INPUT_BYTES // MB,
             "max_photo_bytes": MAX_INPUT_BYTES,
             "photo_limits": request.app.state.storage_plan.photo,

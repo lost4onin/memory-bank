@@ -144,6 +144,8 @@ def test_a_full_quota_turns_the_picker_off_but_text_still_works(
     db.commit()
     page = client.get("/answer").text
     assert "8 MB of photo space is full" in page
+    assert "Photos: 8.0 MB of 8 MB" in page
+    assert '<rect width="100%"' in page
     assert 'name="photo"' not in page
     response = _post_photo(client, _jpeg())
     assert response.status_code == 400

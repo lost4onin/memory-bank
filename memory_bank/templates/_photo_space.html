@@ -1,0 +1,2 @@
+<p class="photo-space">Photos: {{ "%.1f"|format(photo_space.used_mb) }} MB of {{ photo_space.quota_mb }} MB</p>
+<svg class="photo-bar" aria-hidden="true"><rect width="{{ photo_space.percent }}%" height="100%"/></svg>

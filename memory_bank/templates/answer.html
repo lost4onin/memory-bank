@@ -28,6 +28,7 @@
   </div>
   <p class="quiet" id="photo-status" aria-live="polite"></p>
   {% endif %}
+  {% include "_photo_space.html" %}
   {% if error %}<p class="notice" id="error" role="alert">{{ error }}</p>{% endif %}
   <button class="btn btn-primary" type="submit">Save to my archive</button>
   <p class="quiet">Kept for 366 days, then deleted.</p>

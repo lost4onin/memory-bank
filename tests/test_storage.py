@@ -6,7 +6,15 @@ from sqlalchemy.orm import Session
 
 from memory_bank.db.models import User
 from memory_bank.images.pipeline import PhotoLimits
-from memory_bank.images.storage import DATABASE, Refusal, StoragePlan, Usage, UsageLedger
+from memory_bank.images.storage import (
+    DATABASE,
+    MB,
+    Meter,
+    Refusal,
+    StoragePlan,
+    Usage,
+    UsageLedger,
+)
 
 NOW = datetime(2026, 12, 5, 9, 0, tzinfo=UTC)
 PLAN = StoragePlan(
@@ -46,6 +54,15 @@ def test_charge_and_release_move_the_user_and_the_global_rows(
     assert ledger.of_user(ada) == Usage(200, 1)
     assert ledger.of_user(bob) == Usage(50, 1)
     assert ledger.overall() == Usage(250, 2)
+
+
+def test_the_meter_fills_up_and_stops_at_full(db: Session) -> None:
+    ada, ledger = _user(db, "ada"), UsageLedger(db, DATABASE)
+    assert ledger.meter(ada) == Meter(used_mb=0, quota_mb=8, percent=0)
+    ledger.charge(ada, 2 * MB, NOW)
+    assert ledger.meter(ada) == Meter(used_mb=2, quota_mb=8, percent=25)
+    ledger.charge(ada, 7 * MB, NOW)
+    assert ledger.meter(ada).percent == 100
 
 
 def test_a_photo_past_the_user_quota_is_refused(db: Session, ledger: UsageLedger) -> None:
