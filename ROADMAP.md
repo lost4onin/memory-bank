@@ -69,10 +69,8 @@ Full plan: slices S1 to S33 plus S31a to S31c (see the project spec). SZ is the 
 
 ## Next up
 
-First: bring the live site up. It still stops at startup; with the local values the cause is the missing `VAPID_SUBJECT`.
-
-Email and password sign-in is built and waits on `RESEND_API_KEY`, `EMAIL_FROM` and `PUBLIC_URL`; run
-`tasks.py migrate` (migration 6) when they go in. The dev sign-in goes when the first real one is live.
-Then the S30 manifest (needs the home-screen icon) and SZ (final review).
-Waiting on: `BLOB_READ_WRITE_TOKEN` for a live Blob check, `tasks.py migrate` on Neon (migrations 4 to 6),
-the OAuth apps and the Resend domain for live sign-in checks.
+Waiting on settings only: the live site stops at startup (with the local values the cause is the missing
+`VAPID_SUBJECT`), `tasks.py migrate` on Neon (migrations 4 to 6), the sign-in keys (Google redirect, GitHub
+apps, Resend and its domain) and `BLOB_READ_WRITE_TOKEN` for a live Blob check.
+The S30 manifest needs the home-screen icon. Then look at the email, answer, entry and settings pages at
+360px, drop the dev sign-in once a real one is live, and run SZ (final review).
