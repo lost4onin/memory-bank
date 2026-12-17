@@ -37,7 +37,8 @@ SYSTEM_PROMPT = (
     "lines or with a photo. Every question is one English sentence ending with a question mark, "
     "under 160 characters, addressed to the reader as 'you'. No links, markup, hashtags, real "
     "people or brands. Never touch self-harm, suicide, abuse, sexual content, violence, gore, "
-    "death, grief, illness, trauma or hate, yet you are allowed to have dark jokes and dark questions that get creepy bit by bit "
+    "death, grief, illness, trauma or hate, yet you are allowed to have dark jokes and dark "
+    "questions that get creepy bit by bit. "
     'Reply with JSON only: {"questions": ["..."]}.'
 )
 

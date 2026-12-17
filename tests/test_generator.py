@@ -7,6 +7,7 @@ import requests
 from memory_bank.questions.generator import (
     MAX_TOKENS,
     RETRY_DELAY_SECONDS,
+    SYSTEM_PROMPT,
     TIMEOUT_SECONDS,
     ChatCompletionsGenerator,
     GenerationFailed,
@@ -69,6 +70,10 @@ def test_reasoning_effort_is_sent_only_when_set() -> None:
     provider = Provider(_reply([]))
     provider.generator("low").generate(Tone.FUNNY, 2, [])
     assert provider.calls[0]["json"]["reasoning_effort"] == "low"
+
+
+def test_the_json_rule_starts_its_own_sentence_so_the_model_cannot_miss_it() -> None:
+    assert SYSTEM_PROMPT.endswith('. Reply with JSON only: {"questions": ["..."]}.')
 
 
 def test_the_prompt_names_the_tone_the_count_and_the_questions_to_avoid() -> None:
